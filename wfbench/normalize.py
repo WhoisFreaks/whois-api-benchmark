@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import csv
 import re
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from functools import cache
 from importlib import resources
 from typing import Iterable
@@ -16,6 +16,7 @@ _DATE_FORMATS = (
 )
 _SUFFIXES = {"inc", "llc", "ltd", "limited", "gmbh", "sa", "sas", "srl", "bv", "ag", "co", "corp",
              "corporation", "plc", "pty", "ab", "as", "oy", "kk", "spa", "sl", "sro"}
+_STATUS_ALIASES = {"active": "ok"}  # RFC 8056: EPP "ok" is RDAP "active"
 _IP = re.compile(r"^[0-9a-f.:]+$", re.I)
 
 
@@ -31,7 +32,8 @@ def parse_date(value: str | None) -> date | None:
         return None
     s = value.strip()
     try:
-        return datetime.fromisoformat(s.replace("Z", "+00:00")).date()
+        dt = datetime.fromisoformat(s.replace("Z", "+00:00"))
+        return dt.astimezone(timezone.utc).date() if dt.tzinfo else dt.date()
     except ValueError:
         pass
     # drop a trailing time and timezone part, keep the date token(s)
@@ -85,12 +87,13 @@ def nameservers(values: Iterable[str] | str | None) -> frozenset[str]:
 def statuses(values: Iterable[str] | None) -> frozenset[str]:
     out = set()
     for v in _items(values):
-        if not v.strip():
-            continue
-        code = re.split(r"\s+(?:https?://|\()", v.strip(), maxsplit=1)[0]
-        code = re.sub(r"[\s_-]+", "", code).lower()
-        if code:
-            out.add(code)
+        for piece in v.split(","):
+            if not piece.strip():
+                continue
+            code = re.split(r"\s+(?:https?://|\()", piece.strip(), maxsplit=1)[0]
+            code = re.sub(r"[\s_-]+", "", code).lower()
+            if code:
+                out.add(_STATUS_ALIASES.get(code, code))
     return frozenset(out)
 
 

@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import random
 import subprocess
 from collections import Counter
 from pathlib import Path
@@ -21,6 +22,13 @@ HASH_FILE = "results/domains.sha256"
 
 class NotFrozen(Exception):
     pass
+
+
+def run_order(domains: list[str], seed: int = 20261208) -> list[str]:
+    """Seeded shuffle, so a provider that stops early is not missing one whole group."""
+    out = list(domains)
+    random.Random(seed).shuffle(out)
+    return out
 
 
 def spread(items: list, n: int | None) -> list:

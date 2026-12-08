@@ -60,8 +60,8 @@ class WhoisXML(BaseProvider):
             return Record.empty(domain, self.name)
         reg_data = _dict(w.get("registryData"))
 
-        def pick(key):
-            return w.get(key) or reg_data.get(key)
+        def pick(key):  # registry layer first: it is what the registry itself publishes
+            return reg_data.get(key) or w.get(key)
 
         ns = _dict(pick("nameServers")).get("hostNames")
         st = pick("status")

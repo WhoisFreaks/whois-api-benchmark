@@ -38,7 +38,7 @@ def _rate(values) -> float | None:
 
 
 def _row(provider, level, key, scores: list[DomainScore], with_accuracy=True) -> AggRow:
-    lat = sorted(s.latency_ms for s in scores if s.latency_ms is not None)
+    lat = sorted(s.latency_ms for s in scores if s.latency_ms is not None and s.answered)
     cached = [s.cached for s in scores if s.answered]
     row = AggRow(
         provider, level, key, len(scores),
@@ -117,11 +117,13 @@ def write_report(root: Path, part: str) -> None:
     sample_meta = root / "results/sample_meta.json"
     if sample_meta.exists():
         meta["sample"] = json.loads(sample_meta.read_text())
+    scored: dict[str, list[DomainScore]] = {}
     for name in ALL:
         got = _read(root / f"data/results_{part}_{name}.jsonl")
         if not got:
             continue
         scores = [compare(truth[d], g) for d, g in got.items() if d in truth]
+        scored[name] = scores
         rows = aggregate(name, scores, groups)
         all_rows += rows
         p = get(name)
@@ -130,19 +132,30 @@ def write_report(root: Path, part: str) -> None:
         meta["providers"][name] = {"n": sum(s.ran for s in scores), "setting": p.setting,
                                    "not_run": sum(not s.ran for s in scores), "rpm": rpm,
                                    "window": [ts[0], ts[-1]] if ts else None}
-    _csv(out / "by_group.csv", [r for r in all_rows if r.level in ("all", "group", "no_official")])
     _csv(out / "by_tld.csv", [r for r in all_rows if r.level == "tld"])
     (out / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
+    if len(scored) > 1:
+        common = set.intersection(*({s.domain for s in v if s.ran and s.bucket == "official"}
+                                    for v in scored.values()))
+        for name, scores in scored.items():
+            sub = [s for s in scores if s.domain in common]
+            if sub:
+                all_rows.append(_row(name, "common", "common domains", sub))
+    _csv(out / "by_group.csv", [r for r in all_rows if r.level in ("all", "group", "no_official", "common")])
     lines = [f"# Part {part} results", "",
-             "Aggregate scores only. Accuracy compares fields with the registry's own answer "
-             "(RDAP or port 43) fetched in the same window.", "",
-             "| Provider | Scope | n | Answer rate | Cached | Registrar | Created | Nameservers | Fresh | p50 ms |",
-             "|---|---|---|---|---|---|---|---|---|---|"]
+             "Aggregate scores only. \"Has\" columns are completeness (field filled in, where the registry "
+             "publishes it). \"Matches\" columns are accuracy against the registry's own answer (RDAP or "
+             "port 43) fetched in the same window. \"common domains\" rows use only domains every API ran.", "",
+             "| Provider | Scope | n | Answer rate | Cached | Has registrar | Has created | Has nameservers "
+             "| Matches registrar | Matches created | Matches nameservers | Fresh | p50 ms |",
+             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
     for r in all_rows:
         if r.level == "tld":
             continue
-        acc = r.accuracy
+        acc, com = r.accuracy, r.completeness
         lines.append(f"| {r.provider} | {r.key} | {r.n} | {_pct(r.answer_rate)} | {_pct(r.cached_share)} | "
+                     f"{_pct(com.get('registrar'))} | {_pct(com.get('created'))} | "
+                     f"{_pct(com.get('nameservers'))} | "
                      f"{_pct(acc.get('registrar'))} | {_pct(acc.get('created'))} | "
                      f"{_pct(acc.get('nameservers'))} | {_pct(r.freshness)} | {r.p50_ms or ''} |")
     (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

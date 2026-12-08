@@ -33,9 +33,14 @@ def _has(v) -> bool:
     return bool(v) if isinstance(v, (frozenset, set)) else v is not None
 
 
+DATE_FIELDS = ("created", "updated", "expires")
+
+
 def _match(name: str, truth, got) -> bool:
     if name == "statuses":
         return truth <= got
+    if name in DATE_FIELDS:  # registries publish dates in local time; allow one calendar day
+        return abs((truth - got).days) <= 1
     return truth == got
 
 

@@ -20,7 +20,7 @@ from .truth.rdap import BOOTSTRAP_URL, Bootstrap
 def _domains(root: Path, part: str, limit: int | None) -> list[str]:
     rows = sample.read(root / ("results/domains.csv" if part == "A" else "results/subset_b.csv"))
     ds = [r.domain for r in rows]
-    return runner.spread(ds, limit)
+    return runner.run_order(runner.spread(ds, limit))
 
 
 def _run_id(part: str) -> str:
@@ -42,8 +42,10 @@ def cmd_sample(a, root: Path) -> int:
     if a.limit:
         rows = runner.spread(rows, a.limit)
     sample.write(rows, root / "results/domains.csv")
-    sample.write(sample.subset(rows, n=min(500, len(rows))), root / "results/subset_b.csv")
+    sub = sample.subset(rows, n=min(500, len(rows)))
+    sample.write(sub, root / "results/subset_b.csv")
     meta = {"tranco_list_id": a.tranco_id, "seed": sample.SEED, "crtsh_tlds": len(want),
+            "groups_part_a": sample.group_counts(rows), "groups_part_b": sample.group_counts(sub),
             "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "domains": len(rows)}
     (root / "results/sample_meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(runner.freeze_lists(root), end="")

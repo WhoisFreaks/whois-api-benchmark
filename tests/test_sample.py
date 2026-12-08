@@ -68,3 +68,8 @@ def test_freeze_hash(tmp_path):
     out = tmp_path / "domains.sha256"
     assert freeze(p, out) == hashlib.sha256(p.read_bytes()).hexdigest()
     assert out.read_text().split()[0] == hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def test_group_counts_for_meta(rows):
+    c = __import__("wfbench.sample", fromlist=["group_counts"]).group_counts(rows)
+    assert sum(c.values()) == len(rows) and set(c) <= {"legacy_gtld", "new_gtld", "cctld", "sld"}

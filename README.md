@@ -10,9 +10,11 @@ For every domain, each API's answer is compared with the registry's answer, fetc
 
 - **Answer rate:** the API returned a usable record (registrar, dates or nameservers).
 - **Completeness:** how often each field is filled in, counted only where the registry publishes that field.
-- **Accuracy:** registrar, creation date and nameservers match the registry. These fields do not go stale in a cache, so cached and live APIs are compared fairly.
+- **Accuracy:** registrar, creation date and nameservers match the registry. These fields rarely change within a few days, so cached and live APIs can be compared on them.
 - **Freshness:** expiry date, last-updated date and status codes match the registry today.
-- **Cached share, latency (p50, p95).**
+- **Cached share, latency (p50, p95 over answered lookups).**
+
+The summary shows completeness next to accuracy, so an API that returns few fields cannot look accurate by leaving them out. A "common domains" row scores every API on only the domains all of them ran.
 
 Results are split by group (legacy gTLDs, new gTLDs, ccTLDs, second-level domains like `co.uk`) and by TLD where a TLD has 10 or more domains. Domains with no free official source (no RDAP and no port-43 WHOIS) get their own row: there, only answer rate and completeness can be measured.
 

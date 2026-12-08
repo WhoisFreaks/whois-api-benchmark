@@ -75,39 +75,38 @@ def build(tranco_rows: Iterable[str], crtsh_rows: Iterable[str], seed: int = SEE
 
 
 def subset(rows: list[SampleRow], n: int = 500, seed: int = SEED) -> list[SampleRow]:
-    """Stratified: one per suffix first (round-robin over groups), then proportional by group."""
+    """Stratified: group shares match the full list; inside a group, one per suffix first (round-robin)."""
     rnd = random.Random(seed)
-    by_suffix: dict[str, list[SampleRow]] = defaultdict(list)
-    for r in rows:
-        by_suffix[r.suffix].append(r)
-    for v in by_suffix.values():
-        rnd.shuffle(v)
+    if n >= len(rows):
+        return sorted(rows, key=lambda r: (r.group, r.suffix, r.domain))
+    total = Counter(r.group for r in rows)
+    exact = {g: n * c / len(rows) for g, c in total.items()}
+    quota = {g: int(v) for g, v in exact.items()}
+    for g in sorted(exact, key=lambda g: exact[g] - quota[g], reverse=True)[: n - sum(quota.values())]:
+        quota[g] += 1
     chosen: list[SampleRow] = []
-    suffixes = sorted(by_suffix)
-    rnd.shuffle(suffixes)
-    by_group_suffixes: dict[str, list[str]] = defaultdict(list)
-    for s in suffixes:
-        by_group_suffixes[by_suffix[s][0].group].append(s)
-    groups = sorted(by_group_suffixes)
-    i = 0
-    while len(chosen) < n and any(by_group_suffixes.values()):
-        g = groups[i % len(groups)]
-        i += 1
-        if by_group_suffixes[g]:
-            chosen.append(by_suffix[by_group_suffixes[g].pop()].pop())
-    if len(chosen) < n:
-        taken = {r.domain for r in chosen}
-        rest = [r for r in rows if r.domain not in taken]
-        total = Counter(r.group for r in rows)
-        have = Counter(r.group for r in chosen)
-        rnd.shuffle(rest)
-        rest.sort(key=lambda r: have[r.group] / max(total[r.group], 1))
-        for r in rest:
-            if len(chosen) >= n:
-                break
-            chosen.append(r)
-            have[r.group] += 1
-    return sorted(chosen[:n], key=lambda r: (r.group, r.suffix, r.domain))
+    for g in sorted(total):
+        by_suffix: dict[str, list[SampleRow]] = defaultdict(list)
+        for r in rows:
+            if r.group == g:
+                by_suffix[r.suffix].append(r)
+        order = sorted(by_suffix)
+        rnd.shuffle(order)
+        for v in by_suffix.values():
+            rnd.shuffle(v)
+        picked = 0
+        while picked < quota[g] and any(by_suffix[s] for s in order):
+            for sfx in order:
+                if picked >= quota[g]:
+                    break
+                if by_suffix[sfx]:
+                    chosen.append(by_suffix[sfx].pop())
+                    picked += 1
+    return sorted(chosen, key=lambda r: (r.group, r.suffix, r.domain))
+
+
+def group_counts(rows: Iterable[SampleRow]) -> dict[str, int]:
+    return dict(sorted(Counter(r.group for r in rows).items()))
 
 
 def write(rows: Iterable[SampleRow], path: Path) -> None:

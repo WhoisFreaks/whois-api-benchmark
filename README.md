@@ -1,0 +1,67 @@
+# WHOIS API Benchmark
+
+An open, rerunnable test of WHOIS APIs against the registries' own data, across generic, country-code and second-level domains.
+
+**Who runs it:** WhoisFreaks, which is also one of the APIs tested. The code, the domain list and the method are public so anyone can check the setup, rerun it with their own keys, and compare.
+
+## What it measures
+
+For every domain, each API's answer is compared with the registry's answer, fetched in the same time window:
+
+- **Answer rate:** the API returned a usable record (registrar, dates or nameservers).
+- **Completeness:** how often each field is filled in, counted only where the registry publishes that field.
+- **Accuracy:** registrar, creation date and nameservers match the registry. These fields do not go stale in a cache, so cached and live APIs are compared fairly.
+- **Freshness:** expiry date, last-updated date and status codes match the registry today.
+- **Cached share, latency (p50, p95).**
+
+Results are split by group (legacy gTLDs, new gTLDs, ccTLDs, second-level domains like `co.uk`) and by TLD where a TLD has 10 or more domains. Domains with no free official source (no RDAP and no port-43 WHOIS) get their own row: there, only answer rate and completeness can be measured.
+
+## Two parts
+
+| Part | Domains | What runs |
+|---|---|---|
+| A, coverage | about 12,000 | WhoisFreaks against the registries |
+| B, head-to-head | 500, a stratified subset of Part A | Every tested API on its free tier, at its default setting |
+
+Part B is limited to 500 domains because the test uses free tiers only.
+
+## APIs tested
+
+| API | Setting used | Notes |
+|---|---|---|
+| WhoisFreaks | live; HTTP 210 (cached fallback) reported separately | free-tier key and rate in Part B |
+| WhoisXML API | default (may serve cached data up to 168 hours) | one-time 500 free credits |
+| WhoisJSON | default (3-hour cache) | |
+| Whoxy | default | |
+| IP2WHOIS | default | |
+
+## Not tested
+
+- **DomainTools:** no self-serve API; access is sold through sales contracts.
+- **who.is** and **APILayer:** their terms restrict publishing results or using the service in a comparison.
+
+## What is published
+
+- `results/domains.csv` and `results/subset_b.csv`: the domain lists (domain names only), with `results/domains.sha256` committed before any lookup ran.
+- `results/part_A/` and `results/part_B/`: aggregate tables (`summary.md`, `by_group.csv`, `by_tld.csv`) and `meta.json` with dates, settings and sample sizes.
+
+Per-domain API responses are **not** published: vendor terms do not allow redistributing their data, and WHOIS records can contain personal data. Raw responses are kept outside this repository and deleted after 30 days.
+
+## Rerun it
+
+```bash
+python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
+cp .env.example .env   # add your own API keys
+.venv/bin/python -m wfbench sample --tranco-id <TRANCO_LIST_ID>
+git add results && git commit -m "freeze domain list"
+.venv/bin/python -m wfbench truth --part B
+.venv/bin/python -m wfbench run --part B
+.venv/bin/python -m wfbench report --part B
+.venv/bin/python -m wfbench purge   # delete raw responses older than 30 days
+```
+
+See [METHOD.md](METHOD.md) for the full method.
+
+## License
+
+Code: MIT ([LICENSE](LICENSE)). Results and domain lists: CC BY 4.0 ([results/LICENSE](results/LICENSE)).

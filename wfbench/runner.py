@@ -23,6 +23,14 @@ class NotFrozen(Exception):
     pass
 
 
+def spread(items: list, n: int | None) -> list:
+    """n evenly spaced items across the list (for dry runs and adapter checks)."""
+    if not n or n >= len(items):
+        return list(items)
+    step = len(items) / n
+    return [items[int(i * step)] for i in range(n)]
+
+
 def load_env(path: Path) -> dict[str, str]:
     env = {}
     if path.exists():

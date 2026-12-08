@@ -101,3 +101,10 @@ async def test_jsonl_has_no_key(tmp_path, monkeypatch):
     for f in tmp_path.rglob("*"):
         if f.is_file():
             assert "secretkey" not in f.read_text(errors="ignore")
+
+
+def test_spread_takes_evenly_spaced_items():
+    items = [f"a{i}" for i in range(50)] + [f"b{i}" for i in range(50)]
+    picked = runner.spread(items, 4)
+    assert len(picked) == 4 and any(p.startswith("a") for p in picked) and any(p.startswith("b") for p in picked)
+    assert runner.spread(items, None) == items and runner.spread(items, 500) == items

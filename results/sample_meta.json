@@ -1,0 +1,19 @@
+{
+  "tranco_list_id": "648YX",
+  "seed": 20261208,
+  "crtsh_tlds": 55,
+  "groups_part_a": {
+    "cctld": 6000,
+    "legacy_gtld": 2000,
+    "new_gtld": 2500,
+    "sld": 1500
+  },
+  "groups_part_b": {
+    "cctld": 250,
+    "legacy_gtld": 83,
+    "new_gtld": 104,
+    "sld": 63
+  },
+  "built_at": "2026-12-08T16:24:25+00:00",
+  "domains": 12000
+}

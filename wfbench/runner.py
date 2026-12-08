@@ -1,0 +1,117 @@
+"""Run steps: freeze check, registry truth pass, provider passes. Resumable JSONL outputs."""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import subprocess
+from collections import Counter
+from pathlib import Path
+
+import httpx
+
+from .providers import QuotaExhausted
+from .ratelimit import HostLimiter
+from .schema import Record
+from .truth import fetch
+from .truth.rdap import Bootstrap
+
+LISTS = ("results/domains.csv", "results/subset_b.csv")
+HASH_FILE = "results/domains.sha256"
+
+
+class NotFrozen(Exception):
+    pass
+
+
+def load_env(path: Path) -> dict[str, str]:
+    env = {}
+    if path.exists():
+        for line in path.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            k, v = line.split("=", 1)
+            if v.strip():
+                env[k.strip()] = v.strip()
+    return env
+
+
+def freeze_lists(root: Path) -> str:
+    lines = []
+    for rel in LISTS:
+        digest = hashlib.sha256((root / rel).read_bytes()).hexdigest()
+        lines.append(f"{digest}  {Path(rel).name}")
+    text = "\n".join(lines) + "\n"
+    (root / HASH_FILE).write_text(text, encoding="utf-8")
+    return text
+
+
+def check_frozen(root: Path) -> None:
+    hf = root / HASH_FILE
+    if not hf.exists():
+        raise NotFrozen("domain list not frozen: run 'sample', then commit results/")
+    expected = dict(reversed(line.split("  ", 1)) for line in hf.read_text().splitlines() if line)
+    for rel in LISTS:
+        p = root / rel
+        if not p.exists() or hashlib.sha256(p.read_bytes()).hexdigest() != expected.get(p.name):
+            raise NotFrozen(f"domain list not frozen: {rel} does not match {HASH_FILE}")
+    paths = [HASH_FILE, *LISTS]
+    tracked = subprocess.run(["git", "-C", str(root), "ls-files", "--error-unmatch", *paths],
+                             capture_output=True)
+    clean = subprocess.run(["git", "-C", str(root), "diff", "--quiet", "HEAD", "--", *paths],
+                           capture_output=True)
+    if tracked.returncode != 0 or clean.returncode != 0:
+        raise NotFrozen("domain list not frozen: commit results/ before running lookups")
+
+
+def _done(out: Path) -> set[str]:
+    if not out.exists():
+        return set()
+    return {Record.from_json(l).domain for l in out.read_text(encoding="utf-8").splitlines() if l}
+
+
+def _append(out: Path, rec: Record) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("a", encoding="utf-8") as f:
+        f.write(rec.to_json() + "\n")
+
+
+async def run_provider(provider, domains: list[str], out: Path, client: httpx.AsyncClient,
+                       run_id: str) -> Counter:
+    done = _done(out)
+    todo = [d for d in domains if d not in done]
+    counts: Counter = Counter()
+    for i, d in enumerate(todo):
+        try:
+            rec = await provider.lookup(client, d, run_id=run_id)
+        except QuotaExhausted:
+            for rest in todo[i:]:
+                _append(out, Record.empty(rest, provider.name, status="not_run", error="quota exhausted"))
+                counts["not_run"] += 1
+            break
+        _append(out, rec)
+        counts[rec.status] += 1
+    return counts
+
+
+async def run_truth(domains: list[str], out: Path, client: httpx.AsyncClient, bootstrap: Bootstrap,
+                    whois_servers: dict, run_id: str, follow_registrar: bool,
+                    limiter: HostLimiter | None = None, concurrency: int = 32) -> Counter:
+    limiter = limiter or HostLimiter(3.0)
+    done = _done(out)
+    todo = [d for d in domains if d not in done]
+    counts: Counter = Counter()
+    sem = asyncio.Semaphore(concurrency)
+    lock = asyncio.Lock()
+
+    async def one(d):
+        async with sem:
+            rec = await fetch(d, client=client, bootstrap=bootstrap, limiter=limiter,
+                              whois_servers=whois_servers, run_id=run_id,
+                              follow_registrar=follow_registrar)
+        async with lock:
+            _append(out, rec)
+            counts[rec.source + ":" + rec.status] += 1
+
+    await asyncio.gather(*(one(d) for d in todo))
+    return counts

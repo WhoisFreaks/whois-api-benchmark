@@ -1,0 +1,103 @@
+import json
+import subprocess
+from pathlib import Path
+
+import httpx
+import pytest
+
+from wfbench import runner
+from wfbench.__main__ import main
+from wfbench.providers import QuotaExhausted
+from wfbench.schema import Record
+
+
+def git(root, *args):
+    subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
+
+@pytest.fixture
+def repo(tmp_path):
+    git(tmp_path, "init", "-q")
+    git(tmp_path, "config", "user.email", "t@t")
+    git(tmp_path, "config", "user.name", "t")
+    (tmp_path / "results").mkdir()
+    (tmp_path / "results/domains.csv").write_text("domain,suffix,group,source\na.com,com,legacy_gtld,tranco\n")
+    (tmp_path / "results/subset_b.csv").write_text("domain,suffix,group,source\na.com,com,legacy_gtld,tranco\n")
+    return tmp_path
+
+
+def test_run_refuses_without_frozen_hash(repo, capsys):
+    assert main(["run", "--part", "B"], root=repo) == 2
+    assert "domain list not frozen" in capsys.readouterr().err
+
+
+def test_frozen_but_uncommitted_refused(repo):
+    runner.freeze_lists(repo)
+    with pytest.raises(runner.NotFrozen):
+        runner.check_frozen(repo)
+
+
+def test_frozen_and_committed_ok(repo):
+    runner.freeze_lists(repo)
+    git(repo, "add", "-A")
+    git(repo, "commit", "-qm", "freeze")
+    runner.check_frozen(repo)
+    (repo / "results/domains.csv").write_text("domain,suffix,group,source\nb.com,com,legacy_gtld,tranco\n")
+    with pytest.raises(runner.NotFrozen):
+        runner.check_frozen(repo)
+
+
+class FakeProvider:
+    name = "fake"
+
+    def __init__(self, quota_after=None):
+        self.calls = 0
+        self.quota_after = quota_after
+
+    async def lookup(self, client, domain, run_id="t"):
+        self.calls += 1
+        if self.quota_after is not None and self.calls > self.quota_after:
+            raise QuotaExhausted("fake")
+        return Record(domain=domain, source="fake", status="ok", registrar="r")
+
+
+def read(path):
+    return [Record.from_json(line) for line in path.read_text().splitlines()]
+
+
+async def test_quota_marks_rest_not_run(tmp_path):
+    out = tmp_path / "r.jsonl"
+    async with httpx.AsyncClient() as c:
+        await runner.run_provider(FakeProvider(quota_after=3), [f"d{i}.com" for i in range(6)], out, c, "t")
+    rows = read(out)
+    assert [r.status for r in rows] == ["ok"] * 3 + ["not_run"] * 3
+
+
+async def test_resume_skips_done(tmp_path):
+    out = tmp_path / "r.jsonl"
+    out.write_text(Record(domain="d0.com", source="fake", status="ok").to_json() + "\n")
+    p = FakeProvider()
+    async with httpx.AsyncClient() as c:
+        await runner.run_provider(p, ["d0.com", "d1.com"], out, c, "t")
+    assert p.calls == 1 and [r.domain for r in read(out)] == ["d0.com", "d1.com"]
+
+
+def test_load_env_and_no_key_in_outputs(tmp_path, monkeypatch):
+    (tmp_path / ".env").write_text("WHOXY_KEY=secretkey\n# comment\nEMPTY=\n")
+    env = runner.load_env(tmp_path / ".env")
+    assert env["WHOXY_KEY"] == "secretkey" and "EMPTY" not in env
+
+
+async def test_jsonl_has_no_key(tmp_path, monkeypatch):
+    monkeypatch.setenv("WFBENCH_RAW_DIR", str(tmp_path / "raw"))
+    from wfbench.providers import get
+    import respx
+    with respx.mock:
+        respx.get(url__startswith="https://api.whoxy.com/").mock(
+            return_value=httpx.Response(200, json={"status": 0, "status_reason": "Invalid API Key"}))
+        out = tmp_path / "r.jsonl"
+        async with httpx.AsyncClient() as c:
+            await runner.run_provider(get("whoxy", key="secretkey", backoff=(0,), rpm=6000), ["x.com"], out, c, "t")
+    for f in tmp_path.rglob("*"):
+        if f.is_file():
+            assert "secretkey" not in f.read_text(errors="ignore")

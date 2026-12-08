@@ -1,0 +1,96 @@
+"""Normalizers so registry data and every provider's output compare on equal terms."""
+from __future__ import annotations
+
+import csv
+import re
+from datetime import date, datetime
+from functools import cache
+from importlib import resources
+from typing import Iterable
+
+_DATE_FORMATS = (
+    "%Y-%m-%d", "%d-%b-%Y", "%d-%B-%Y", "%Y.%m.%d", "%d.%m.%Y", "%d/%m/%Y", "%Y/%m/%d",
+    "%Y%m%d", "%d %b %Y", "%b %d %Y", "%a %b %d %Y",
+)
+_SUFFIXES = {"inc", "llc", "ltd", "limited", "gmbh", "sa", "sas", "srl", "bv", "ag", "co", "corp",
+             "corporation", "plc", "pty", "ab", "as", "oy", "kk", "spa", "sl", "sro"}
+_IP = re.compile(r"^[0-9a-f.:]+$", re.I)
+
+
+def to_alabel(domain: str) -> str:
+    d = domain.strip().strip(".").lower()
+    if d.isascii():
+        return d
+    return ".".join(p.encode("idna").decode("ascii") if not p.isascii() else p for p in d.split("."))
+
+
+def parse_date(value: str | None) -> date | None:
+    if not value:
+        return None
+    s = value.strip()
+    try:
+        return datetime.fromisoformat(s.replace("Z", "+00:00")).date()
+    except ValueError:
+        pass
+    # drop a trailing time and timezone part, keep the date token(s)
+    head = re.split(r"[ T](?=\d{1,2}:\d{2})", s, maxsplit=1)[0].strip()
+    head = re.sub(r"\s*\(.*\)$", "", head)
+    for fmt in _DATE_FORMATS:
+        try:
+            return datetime.strptime(head, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def registrar(value: str | None) -> str | None:
+    if not value:
+        return None
+    words = re.sub(r"[^\w\s]", " ", value.casefold()).split()
+    while words and words[-1] in _SUFFIXES:
+        words.pop()
+    out = " ".join(words)
+    return out or None
+
+
+def nameservers(values: Iterable[str] | None) -> frozenset[str]:
+    out = set()
+    for v in values or ():
+        if not v:
+            continue
+        host = v.strip().split()[0].strip(".").lower()
+        if host and not _IP.match(host):
+            out.add(to_alabel(host))
+    return frozenset(out)
+
+
+def statuses(values: Iterable[str] | None) -> frozenset[str]:
+    out = set()
+    for v in values or ():
+        if not v:
+            continue
+        code = re.split(r"\s+(?:https?://|\()", v.strip(), maxsplit=1)[0]
+        code = re.sub(r"[\s_-]+", "", code).lower()
+        if code:
+            out.add(code)
+    return frozenset(out)
+
+
+@cache
+def _countries() -> dict[str, str]:
+    table = {}
+    with resources.files("wfbench").joinpath("data/countries.csv").open(encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            table[row["code"].upper()] = row["code"].upper()
+            table[row["name"].casefold()] = row["code"].upper()
+    return table
+
+
+def country(value: str | None) -> str | None:
+    if not value:
+        return None
+    v = value.strip()
+    t = _countries()
+    if len(v) == 2 and v.upper() in t:
+        return v.upper()
+    return t.get(v.casefold())

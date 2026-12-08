@@ -1,0 +1,143 @@
+"""Aggregate-only reports. No per-domain rows leave this module."""
+from __future__ import annotations
+
+import csv
+import json
+import statistics
+from collections import defaultdict
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+from pathlib import Path
+
+from . import __version__, sample
+from .providers import ALL, get
+from .schema import Record
+from .score import ACCURACY_FIELDS, FIELDS, DomainScore, compare
+
+MIN_TLD_N = 10
+
+
+@dataclass
+class AggRow:
+    provider: str
+    level: str  # all | group | tld | no_official
+    key: str
+    n: int
+    answer_rate: float | None
+    cached_share: float | None
+    completeness: dict[str, float | None] = field(default_factory=dict)
+    accuracy: dict[str, float | None] = field(default_factory=dict)
+    freshness: float | None = None
+    p50_ms: int | None = None
+    p95_ms: int | None = None
+
+
+def _rate(values) -> float | None:
+    vals = [v for v in values if v is not None]
+    return round(sum(vals) / len(vals), 4) if vals else None
+
+
+def _row(provider, level, key, scores: list[DomainScore], with_accuracy=True) -> AggRow:
+    lat = sorted(s.latency_ms for s in scores if s.latency_ms is not None)
+    cached = [s.cached for s in scores if s.answered]
+    row = AggRow(
+        provider, level, key, len(scores),
+        answer_rate=_rate(s.answered for s in scores),
+        cached_share=_rate(cached) if any(c is not None for c in cached) else None,
+        completeness={f: _rate(s.fields[f].present for s in scores) for f in FIELDS},
+        p50_ms=int(statistics.median(lat)) if lat else None,
+        p95_ms=lat[min(len(lat) - 1, int(len(lat) * 0.95))] if lat else None)
+    if with_accuracy:
+        row.accuracy = {f: _rate(s.fields[f].match for s in scores) for f in ACCURACY_FIELDS}
+        row.freshness = _rate(s.fresh for s in scores)
+    return row
+
+
+def aggregate(provider: str, scores: list[DomainScore], groups: dict[str, tuple[str, str]]) -> list[AggRow]:
+    ran = [s for s in scores if s.ran]
+    official = [s for s in ran if s.bucket == "official"]
+    rows = [_row(provider, "all", "all", official)] if official else []
+    by_group, by_tld = defaultdict(list), defaultdict(list)
+    for s in official:
+        g, sfx = groups.get(s.domain, ("unknown", "unknown"))
+        by_group[g].append(s)
+        by_tld[sfx].append(s)
+    rows += [_row(provider, "group", g, v) for g, v in sorted(by_group.items())]
+    rows += [_row(provider, "tld", t, v) for t, v in sorted(by_tld.items()) if len(v) >= MIN_TLD_N]
+    none = [s for s in ran if s.bucket == "no_official"]
+    if none:
+        rows.append(_row(provider, "no_official", "no free official source", none, with_accuracy=False))
+    return rows
+
+
+def _read(path: Path) -> dict[str, Record]:
+    if not path.exists():
+        return {}
+    recs = (Record.from_json(l) for l in path.read_text(encoding="utf-8").splitlines() if l)
+    return {r.domain: r for r in recs}
+
+
+def _pct(v):
+    return "" if v is None else f"{v * 100:.1f}%"
+
+
+def _flat(r: AggRow) -> dict:
+    d = {"provider": r.provider, "level": r.level, "key": r.key, "n": r.n,
+         "answer_rate": r.answer_rate, "cached_share": r.cached_share, "freshness": r.freshness,
+         "p50_ms": r.p50_ms, "p95_ms": r.p95_ms}
+    d.update({f"complete_{k}": v for k, v in r.completeness.items()})
+    d.update({f"accurate_{k}": v for k, v in r.accuracy.items()})
+    return d
+
+
+def _csv(path: Path, rows: list[AggRow]) -> None:
+    flat = [_flat(r) for r in rows]
+    cols = list(dict.fromkeys(k for f in flat for k in f)) or ["provider"]
+    with path.open("w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
+        w.writeheader()
+        w.writerows(flat)
+
+
+def write_report(root: Path, part: str) -> None:
+    lst = root / ("results/domains.csv" if part == "A" else "results/subset_b.csv")
+    groups = {r.domain: (r.group, r.suffix) for r in sample.read(lst)}
+    truth = _read(root / f"data/truth_{part}.jsonl")
+    out = root / f"results/part_{part}"
+    out.mkdir(parents=True, exist_ok=True)
+    all_rows: list[AggRow] = []
+    meta = {"part": part, "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "tool_version": __version__, "domains": len(groups),
+            "truth_sources": {}, "providers": {}}
+    for r in truth.values():
+        k = f"{r.source}:{r.status}"
+        meta["truth_sources"][k] = meta["truth_sources"].get(k, 0) + 1
+    sample_meta = root / "results/sample_meta.json"
+    if sample_meta.exists():
+        meta["sample"] = json.loads(sample_meta.read_text())
+    for name in ALL:
+        got = _read(root / f"data/results_{part}_{name}.jsonl")
+        if not got:
+            continue
+        scores = [compare(truth[d], g) for d, g in got.items() if d in truth]
+        rows = aggregate(name, scores, groups)
+        all_rows += rows
+        p = get(name)
+        meta["providers"][name] = {"n": sum(s.ran for s in scores), "setting": p.setting,
+                                   "not_run": sum(not s.ran for s in scores)}
+    _csv(out / "by_group.csv", [r for r in all_rows if r.level in ("all", "group", "no_official")])
+    _csv(out / "by_tld.csv", [r for r in all_rows if r.level == "tld"])
+    (out / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
+    lines = [f"# Part {part} results", "",
+             "Aggregate scores only. Accuracy compares fields with the registry's own answer "
+             "(RDAP or port 43) fetched in the same window.", "",
+             "| Provider | Scope | n | Answer rate | Cached | Registrar | Created | Nameservers | Fresh | p50 ms |",
+             "|---|---|---|---|---|---|---|---|---|---|"]
+    for r in all_rows:
+        if r.level == "tld":
+            continue
+        acc = r.accuracy
+        lines.append(f"| {r.provider} | {r.key} | {r.n} | {_pct(r.answer_rate)} | {_pct(r.cached_share)} | "
+                     f"{_pct(acc.get('registrar'))} | {_pct(acc.get('created'))} | "
+                     f"{_pct(acc.get('nameservers'))} | {_pct(r.freshness)} | {r.p50_ms or ''} |")
+    (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

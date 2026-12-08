@@ -28,11 +28,12 @@ class Bootstrap:
 
 
 def _entities(body: dict):
-    stack = list(body.get("entities", []))
+    stack = list(body.get("entities") or [])
     while stack:
         e = stack.pop(0)
         yield e
-        stack.extend(e.get("entities", []))
+        if isinstance(e, dict):
+            stack.extend(e.get("entities") or [])
 
 
 def _vcard(entity: dict) -> list:
@@ -42,7 +43,7 @@ def _vcard(entity: dict) -> list:
 
 def _vfield(card: list, name: str):
     for item in card:
-        if item and item[0] == name:
+        if isinstance(item, list) and item and item[0] == name:
             return item
     return None
 
@@ -61,29 +62,36 @@ def parse(domain: str, body: dict, source: str = "rdap") -> Record:
     reg_country = None
     reg_org = None
     for e in _entities(body):
+        if not isinstance(e, dict):
+            continue
         roles = e.get("roles", [])
         card = _vcard(e)
         if "registrar" in roles and registrar is None:
             fn = _vfield(card, "fn") or _vfield(card, "org")
-            registrar = fn[3] if fn else None
+            val = fn[3] if fn and len(fn) > 3 else None
+            registrar = " ".join(map(str, val)) if isinstance(val, list) else val
         if "registrant" in roles and reg_country is None:
             adr = _vfield(card, "adr")
             if adr:
-                cc = (adr[1] or {}).get("cc")
-                if not cc and isinstance(adr[3], list) and adr[3]:
-                    cc = adr[3][-1]
-                reg_country = n.country(cc)
+                params = adr[1] if len(adr) > 1 and isinstance(adr[1], dict) else {}
+                cc = params.get("cc")
+                parts = adr[3] if len(adr) > 3 else None
+                if not cc and isinstance(parts, list) and parts:
+                    cc = parts[-1]
+                reg_country = n.country(cc) if isinstance(cc, str) else None
             org = _vfield(card, "org")
-            reg_org = _is_real(org[3]) if org else False
-    events = {ev.get("eventAction"): ev.get("eventDate") for ev in body.get("events", [])}
+            reg_org = _is_real(org[3]) if org and len(org) > 3 else False
+    events = {ev.get("eventAction"): ev.get("eventDate") for ev in (body.get("events") or [])
+              if isinstance(ev, dict)}
     return Record(
         domain=domain, source=source, status="ok",
         registrar=n.registrar(registrar),
         created=n.parse_date(events.get("registration")),
         updated=n.parse_date(events.get("last changed")),
         expires=n.parse_date(events.get("expiration")),
-        nameservers=n.nameservers(ns.get("ldhName", "") for ns in body.get("nameservers", [])),
-        statuses=n.statuses(body.get("status", [])),
+        nameservers=n.nameservers([ns.get("ldhName", "") for ns in (body.get("nameservers") or [])
+                                   if isinstance(ns, dict)]),
+        statuses=n.statuses(body.get("status")),
         registrant_country=reg_country,
         registrant_org_present=reg_org,
     )

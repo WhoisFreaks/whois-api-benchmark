@@ -8,6 +8,8 @@ from functools import cache
 from importlib import resources
 from typing import Iterable
 
+import idna
+
 _DATE_FORMATS = (
     "%Y-%m-%d", "%d-%b-%Y", "%d-%B-%Y", "%Y.%m.%d", "%d.%m.%Y", "%d/%m/%Y", "%Y/%m/%d",
     "%Y%m%d", "%d %b %Y", "%b %d %Y", "%a %b %d %Y",
@@ -21,7 +23,7 @@ def to_alabel(domain: str) -> str:
     d = domain.strip().strip(".").lower()
     if d.isascii():
         return d
-    return ".".join(p.encode("idna").decode("ascii") if not p.isascii() else p for p in d.split("."))
+    return idna.encode(d, uts46=True).decode("ascii")
 
 
 def parse_date(value: str | None) -> date | None:
@@ -53,21 +55,37 @@ def registrar(value: str | None) -> str | None:
     return out or None
 
 
-def nameservers(values: Iterable[str] | None) -> frozenset[str]:
+def _items(values) -> list:
+    if values is None:
+        return []
+    if isinstance(values, str):
+        return [values]
+    try:
+        return [v for v in values if isinstance(v, str)]
+    except TypeError:
+        return []
+
+
+def nameservers(values: Iterable[str] | str | None) -> frozenset[str]:
     out = set()
-    for v in values or ():
-        if not v:
+    for v in _items(values):
+        parts = v.strip().split()
+        if not parts:
             continue
-        host = v.strip().split()[0].strip(".").lower()
-        if host and not _IP.match(host):
+        host = parts[0].strip(".").lower()
+        if not host or _IP.match(host):
+            continue
+        try:
             out.add(to_alabel(host))
+        except (UnicodeError, idna.IDNAError, ValueError):
+            continue
     return frozenset(out)
 
 
 def statuses(values: Iterable[str] | None) -> frozenset[str]:
     out = set()
-    for v in values or ():
-        if not v:
+    for v in _items(values):
+        if not v.strip():
             continue
         code = re.split(r"\s+(?:https?://|\()", v.strip(), maxsplit=1)[0]
         code = re.sub(r"[\s_-]+", "", code).lower()

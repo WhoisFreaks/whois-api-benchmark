@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from .. import normalize as n
 from ..schema import Record
-from .base import BaseProvider
+from .base import BaseProvider, _dict
 
 
 def _org_present(value) -> bool | None:
@@ -32,10 +32,10 @@ class WhoisFreaks(BaseProvider):
         cached = status == 210
         if not isinstance(d, dict) or str(d.get("domain_registered", "")).lower() == "no":
             return Record.empty(domain, self.name, cached=cached)
-        reg = d.get("registrant_contact") or {}
+        reg = _dict(d.get("registrant_contact"))
         return _ok(Record(
             domain=domain, source=self.name, status="ok", cached=cached,
-            registrar=n.registrar((d.get("domain_registrar") or {}).get("registrar_name")),
+            registrar=n.registrar(_dict(d.get("domain_registrar")).get("registrar_name")),
             created=n.parse_date(d.get("create_date")), updated=n.parse_date(d.get("update_date")),
             expires=n.parse_date(d.get("expiry_date")),
             nameservers=n.nameservers(d.get("name_servers")), statuses=n.statuses(d.get("domain_status")),
@@ -58,15 +58,15 @@ class WhoisXML(BaseProvider):
         w = (d or {}).get("WhoisRecord") if isinstance(d, dict) else None
         if not isinstance(w, dict):
             return Record.empty(domain, self.name)
-        reg_data = w.get("registryData") or {}
+        reg_data = _dict(w.get("registryData"))
 
         def pick(key):
             return w.get(key) or reg_data.get(key)
 
-        ns = (pick("nameServers") or {}).get("hostNames")
+        ns = _dict(pick("nameServers")).get("hostNames")
         st = pick("status")
         st = st.split() if isinstance(st, str) else st
-        reg = w.get("registrant") or reg_data.get("registrant") or {}
+        reg = _dict(w.get("registrant")) or _dict(reg_data.get("registrant"))
         return _ok(Record(
             domain=domain, source=self.name, status="ok",
             registrar=n.registrar(pick("registrarName")),
@@ -88,11 +88,11 @@ class WhoisJSON(BaseProvider):
         d = self.load(body)
         if not isinstance(d, dict) or d.get("registered") is False:
             return Record.empty(domain, self.name)
-        owner = ((d.get("contacts") or {}).get("owner") or [{}])
-        owner = owner[0] if isinstance(owner, list) and owner else {}
+        owner = _dict(d.get("contacts")).get("owner")
+        owner = _dict(owner[0]) if isinstance(owner, list) and owner else _dict(owner)
         return _ok(Record(
             domain=domain, source=self.name, status="ok",
-            registrar=n.registrar((d.get("registrar") or {}).get("name")),
+            registrar=n.registrar(_dict(d.get("registrar")).get("name")),
             created=n.parse_date(d.get("created")), updated=n.parse_date(d.get("changed")),
             expires=n.parse_date(d.get("expires")),
             nameservers=n.nameservers(d.get("nameserver")), statuses=n.statuses(d.get("status")),
@@ -119,10 +119,10 @@ class Whoxy(BaseProvider):
             err = (d or {}).get("status_reason") if isinstance(d, dict) else None
             return Record.empty(domain, self.name, status="error" if err else "no_answer",
                                 error=str(err)[:80] if err else None)
-        reg = d.get("registrant_contact") or {}
+        reg = _dict(d.get("registrant_contact"))
         return _ok(Record(
             domain=domain, source=self.name, status="ok",
-            registrar=n.registrar((d.get("domain_registrar") or {}).get("registrar_name")),
+            registrar=n.registrar(_dict(d.get("domain_registrar")).get("registrar_name")),
             created=n.parse_date(d.get("create_date")), updated=n.parse_date(d.get("update_date")),
             expires=n.parse_date(d.get("expiry_date")),
             nameservers=n.nameservers(d.get("name_servers")), statuses=n.statuses(d.get("domain_status")),
@@ -138,7 +138,7 @@ class IP2Whois(BaseProvider):
 
     def is_quota(self, status, body):
         d = self.load(body)
-        return isinstance(d, dict) and (d.get("error") or {}).get("error_code") == 10004
+        return isinstance(d, dict) and _dict(d.get("error")).get("error_code") == 10004
 
     def parse(self, domain, status, body):
         d = self.load(body)
@@ -146,10 +146,10 @@ class IP2Whois(BaseProvider):
             return Record.empty(domain, self.name)
         st = d.get("status")
         st = [st] if isinstance(st, str) else st
-        reg = d.get("registrant") or {}
+        reg = _dict(d.get("registrant"))
         return _ok(Record(
             domain=domain, source=self.name, status="ok",
-            registrar=n.registrar((d.get("registrar") or {}).get("name")),
+            registrar=n.registrar(_dict(d.get("registrar")).get("name")),
             created=n.parse_date(d.get("create_date")), updated=n.parse_date(d.get("update_date")),
             expires=n.parse_date(d.get("expire_date")),
             nameservers=n.nameservers(d.get("nameservers")), statuses=n.statuses(st),

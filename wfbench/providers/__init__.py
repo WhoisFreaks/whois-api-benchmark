@@ -4,14 +4,14 @@ from __future__ import annotations
 from typing import Literal, Mapping
 
 from .adapters import IP2Whois, WhoisFreaks, WhoisJSON, WhoisXML, Whoxy
-from .base import BaseProvider, QuotaExhausted
+from .base import AuthError, BaseProvider, QuotaExhausted
 
 _CLASSES = {c.name: c for c in (WhoisFreaks, WhoisXML, WhoisJSON, Whoxy, IP2Whois)}
 ALL = list(_CLASSES)
 ENV_KEYS = {"whoisxml": "WHOISXML_KEY", "whoisjson": "WHOISJSON_KEY", "whoxy": "WHOXY_KEY",
             "ip2whois": "IP2WHOIS_KEY"}
 
-__all__ = ["ALL", "BaseProvider", "QuotaExhausted", "build", "get"]
+__all__ = ["ALL", "AuthError", "BaseProvider", "QuotaExhausted", "build", "get"]
 
 
 def get(name: str, key: str = "", **kw) -> BaseProvider:

@@ -28,6 +28,7 @@ class Record:
     registrant_org_present: bool | None = None
     latency_ms: int | None = None
     error: str | None = None
+    fetched_at: str | None = None
 
     @classmethod
     def empty(cls, domain: str, source: str, status: Status = "no_answer", **kw) -> "Record":

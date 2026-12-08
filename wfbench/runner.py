@@ -9,7 +9,7 @@ from pathlib import Path
 
 import httpx
 
-from .providers import QuotaExhausted
+from .providers import AuthError, QuotaExhausted
 from .ratelimit import HostLimiter
 from .schema import Record
 from .truth import fetch
@@ -92,9 +92,12 @@ async def run_provider(provider, domains: list[str], out: Path, client: httpx.As
     for i, d in enumerate(todo):
         try:
             rec = await provider.lookup(client, d, run_id=run_id)
-        except QuotaExhausted:
+        except (QuotaExhausted, AuthError) as e:
+            reason = "auth" if isinstance(e, AuthError) else "quota exhausted"
+            if isinstance(e, AuthError):
+                print(f"{provider.name}: API key rejected, provider stopped", flush=True)
             for rest in todo[i:]:
-                _append(out, Record.empty(rest, provider.name, status="not_run", error="quota exhausted"))
+                _append(out, Record.empty(rest, provider.name, status="not_run", error=reason))
                 counts["not_run"] += 1
             break
         _append(out, rec)

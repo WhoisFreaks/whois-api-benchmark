@@ -4,7 +4,9 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 import json
+import logging
 import time
+from datetime import datetime, timezone
 
 import httpx
 
@@ -12,9 +14,31 @@ from .. import rawstore
 from ..ratelimit import HostLimiter
 from ..schema import Record
 
+# httpx logs full request URLs (some vendors take the key as a query parameter)
+logging.getLogger("httpx").setLevel(logging.WARNING)
+
 
 class QuotaExhausted(Exception):
     """The vendor says the free credits or quota are used up; stop this provider."""
+
+
+class AuthError(Exception):
+    """The vendor rejected the API key; stop this provider instead of scoring it as empty."""
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _retry_after(r: httpx.Response) -> float:
+    try:
+        return float(r.headers.get("Retry-After", 0))
+    except ValueError:
+        return 0.0
+
+
+def _dict(x) -> dict:
+    return x if isinstance(x, dict) else {}
 
 
 class BaseProvider:
@@ -22,10 +46,11 @@ class BaseProvider:
     default_rpm = 60
     setting = "default"
 
-    def __init__(self, key: str = "", rpm: int | None = None, backoff=(2, 4, 8)):
+    def __init__(self, key: str = "", rpm: int | None = None, backoff=(2, 4, 8), long_wait: float = 65):
         self.key = key
         self.rpm = rpm or self.default_rpm
-        self.backoff = backoff
+        self.backoff = tuple(backoff)
+        self.long_wait = long_wait
         self._limiter = HostLimiter(60.0 / self.rpm)
 
     def __repr__(self):  # never show the key
@@ -50,29 +75,45 @@ class BaseProvider:
 
     async def lookup(self, client: httpx.AsyncClient, domain: str, run_id: str = "adhoc") -> Record:
         url, params, headers = self.request(domain)
-        attempts = len(self.backoff) + 1
-        for i in range(attempts):
+        tries = 0          # short backoff steps used
+        long_used = False  # one long wait for a 429 rate window
+        while True:
             async with self._limiter.slot(self.name):
                 t0 = time.monotonic()
+                fetched = _now()
                 try:
                     r = await client.get(url, params=params, headers=headers, timeout=30)
+                    err = None
                 except httpx.HTTPError as e:
-                    if i < attempts - 1:
-                        await asyncio.sleep(self.backoff[i])
-                        continue
-                    return Record.empty(domain, self.name, status="error", error=type(e).__name__)
+                    r, err = None, type(e).__name__
                 ms = int((time.monotonic() - t0) * 1000)
+            if r is None:
+                if tries < len(self.backoff):
+                    await asyncio.sleep(self.backoff[tries])
+                    tries += 1
+                    continue
+                return Record.empty(domain, self.name, status="error", error=err, fetched_at=fetched)
             if self.is_quota(r.status_code, r.content):
                 raise QuotaExhausted(self.name)
+            if r.status_code in (401, 403):
+                raise AuthError(f"{self.name}: HTTP {r.status_code}, check the API key")
             if r.status_code == 429 or r.status_code >= 500:
-                if i < attempts - 1:
-                    await asyncio.sleep(self.backoff[i])
+                if tries < len(self.backoff):
+                    await asyncio.sleep(max(self.backoff[tries], _retry_after(r)))
+                    tries += 1
                     continue
                 if r.status_code == 429:
+                    if not long_used:
+                        long_used = True
+                        await asyncio.sleep(max(self.long_wait, _retry_after(r)))
+                        continue
                     raise QuotaExhausted(self.name)
                 return Record.empty(domain, self.name, status="error", http_status=r.status_code,
-                                    error=f"http {r.status_code}", latency_ms=ms)
+                                    error=f"http {r.status_code}", latency_ms=ms, fetched_at=fetched)
             rawstore.save(run_id, self.name, domain, r.content)
-            rec = self.parse(domain, r.status_code, r.content)
-            return dataclasses.replace(rec, latency_ms=ms, http_status=r.status_code)
-        raise AssertionError("unreachable")
+            try:
+                rec = self.parse(domain, r.status_code, r.content)
+            except Exception as e:  # an unexpected response shape must not stop the run
+                return Record.empty(domain, self.name, status="error", http_status=r.status_code,
+                                    error=f"parse:{type(e).__name__}", latency_ms=ms, fetched_at=fetched)
+            return dataclasses.replace(rec, latency_ms=ms, http_status=r.status_code, fetched_at=fetched)

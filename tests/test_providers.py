@@ -67,7 +67,7 @@ async def test_429_retries_then_succeeds(tmp_path, monkeypatch):
 async def test_429_forever_is_quota(tmp_path, monkeypatch):
     monkeypatch.setenv("WFBENCH_RAW_DIR", str(tmp_path))
     respx.get(url__startswith="https://whoisjson.com/").mock(return_value=httpx.Response(429))
-    p = get("whoisjson", key="k", backoff=(0, 0, 0), rpm=6000)
+    p = get("whoisjson", key="k", backoff=(0, 0, 0), rpm=6000, long_wait=0)
     async with httpx.AsyncClient() as c:
         with pytest.raises(QuotaExhausted):
             await p.lookup(c, "x.com", run_id="t")

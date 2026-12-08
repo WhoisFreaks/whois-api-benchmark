@@ -1,0 +1,98 @@
+"""Registry port-43 WHOIS: server discovery via IANA and a generic key/value parser."""
+from __future__ import annotations
+
+import asyncio
+import re
+
+from .. import normalize as n
+from ..schema import Record
+
+_KEY = re.compile(r"^\s*([A-Za-z][A-Za-z /()_-]{0,60}?)\s*:\s*(.*?)\s*$")
+_LABELS = {
+    "registrar": {"registrar", "registrar name", "sponsoring registrar", "registrar organization"},
+    "created": {"creation date", "created", "created on", "registered on", "registration date",
+                "registered", "domain registration date", "created date", "registration time"},
+    "updated": {"updated date", "last updated", "changed", "last modified", "modified", "last update",
+                "updated"},
+    "expires": {"registry expiry date", "expiry date", "expiration date", "expires", "expires on",
+                "paid-till", "renewal date", "expire date", "expiration time", "free-date"},
+    "nameservers": {"name server", "nserver", "nameserver", "name servers", "nameservers", "dns"},
+    "statuses": {"domain status", "status", "state"},
+    "registrant_country": {"registrant country", "registrant country code"},
+    "registrant_org": {"registrant organization", "registrant organisation", "registrant org"},
+}
+_LOOKUP = {label: field for field, labels in _LABELS.items() for label in labels}
+_NOT_FOUND = ("no match", "not found", "no entries found", "status: free", "no data found",
+              "is available", "no object found", "nothing found", "not registered")
+
+
+def parse_iana_referral(text: str) -> str | None:
+    for line in text.splitlines():
+        m = re.match(r"^\s*(?:refer|whois):\s*(\S+)", line, re.I)
+        if m:
+            return m.group(1).strip().lower()
+    return None
+
+
+def _pairs(text: str):
+    block = None
+    for raw in text.splitlines():
+        line = raw.rstrip()
+        if not line.strip() or line.lstrip().startswith(("%", "#", ">>>", "*")):
+            block = None
+            continue
+        m = _KEY.match(line)
+        if m:
+            key, value = m.group(1).strip().casefold(), m.group(2)
+            if value:
+                yield key, value
+                block = None
+            else:
+                block = key
+        elif block:
+            yield block, line.strip()
+
+
+def parse(domain: str, text: str) -> Record:
+    found: dict[str, list[str]] = {}
+    for key, value in _pairs(text):
+        field = _LOOKUP.get(key)
+        if field:
+            found.setdefault(field, []).append(value)
+    head = "\n".join(text.strip().splitlines()[:30]).casefold()
+    if not found.get("nameservers") and not found.get("created") and not found.get("expires") \
+            and (not text.strip() or any(p in head for p in _NOT_FOUND)):
+        return Record.empty(domain, "port43")
+
+    def first(field):
+        vals = found.get(field)
+        return vals[0] if vals else None
+
+    reg = first("registrar")
+    if reg:
+        reg = re.sub(r"\[.*?\]", "", reg).strip()
+    org = first("registrant_org")
+    rec = Record(
+        domain=domain, source="port43", status="ok",
+        registrar=n.registrar(reg),
+        created=n.parse_date(first("created")),
+        updated=n.parse_date(first("updated")),
+        expires=n.parse_date(first("expires")),
+        nameservers=n.nameservers(found.get("nameservers")),
+        statuses=n.statuses(found.get("statuses")),
+        registrant_country=n.country(first("registrant_country")),
+        registrant_org_present=(org is not None and "redacted" not in org.casefold()) if org else None,
+    )
+    return rec if rec.has_data() or rec.statuses else Record.empty(domain, "port43")
+
+
+async def query(host: str, domain: str, timeout: float = 15.0) -> str:
+    q = f"-T dn,ace {domain}" if host == "whois.denic.de" else domain
+    reader, writer = await asyncio.wait_for(asyncio.open_connection(host, 43), timeout)
+    try:
+        writer.write(q.encode("idna" if not q.isascii() else "ascii") + b"\r\n")
+        await writer.drain()
+        data = await asyncio.wait_for(reader.read(-1), timeout)
+    finally:
+        writer.close()
+    return data.decode("utf-8", errors="replace")

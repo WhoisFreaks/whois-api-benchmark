@@ -1,0 +1,24 @@
+% Restricted rights.
+% 
+% Terms and Conditions of Use
+% 
+% The above data may only be used within the scope of technical or
+% administrative necessities of Internet operation or to remedy legal
+% problems.
+% The use for other purposes, in particular for advertising, is not permitted.
+% 
+% The DENIC whois service on port 43 doesn't disclose any information concerning
+% the domain holder, general request and abuse contact.
+% This information can be obtained through use of our web-based whois service
+% available at the DENIC website:
+% https://webwhois.denic.de/?lang=en
+% 
+% 
+
+Domain: spiegel.de
+Nserver: pns101.cloudns.net
+Nserver: pns102.cloudns.net
+Nserver: pns103.cloudns.net
+Nserver: pns104.cloudns.net
+Status: connect
+Changed: 2021-07-26T13:00:25+02:00

@@ -1,0 +1,30 @@
+{
+  "query": {"tool": "whois_PRO_v2", "domain": "example-from-fixture.com"},
+  "response": {
+    "domainName": "EXAMPLE-FROM-FIXTURE.COM",
+    "registrarName": "Example Registrar, LLC",
+    "registrarIANAID": "886",
+    "registryData": {
+      "createdDate": "1994-07-01T04:00:00",
+      "standardCreatedDate": "1994-07-01T04:00:00Z",
+      "updatedDate": "2024-01-22T21:36:01",
+      "standardUpdatedDate": "2024-01-22T21:36:01Z",
+      "expiresDate": "2031-01-07T13:34:24",
+      "standardExpiresDate": "2031-01-07T13:34:24Z",
+      "abuseEmail": "abuse@example.net",
+      "registrant": {
+        "name": "Domain Manager",
+        "organization": "Example Holdings, Inc.",
+        "country": "US",
+        "rawText": "Registrant Name: Domain Manager"
+      },
+      "administrativeContact": {"name": "REDACTED FOR PRIVACY", "rawText": "Admin Name: REDACTED FOR PRIVACY"},
+      "nameServers": {
+        "rawText": "lee.ns.cloudflare.com\nsarah.ns.cloudflare.com",
+        "hostNames": [{"Address": "lee.ns.cloudflare.com"}, {"Address": "sarah.ns.cloudflare.com"}]
+      },
+      "status": "clientDeleteProhibited https://icann.org/epp#clientDeleteProhibited\nclientTransferProhibited https://icann.org/epp#clientTransferProhibited\nclientUpdateProhibited https://icann.org/epp#clientUpdateProhibited",
+      "rawText": "Domain Name: EXAMPLE-FROM-FIXTURE.COM"
+    }
+  }
+}

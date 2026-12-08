@@ -86,7 +86,7 @@ async def test_key_never_in_record(tmp_path, monkeypatch):
 
 def test_build_parts():
     env = {"WHOISFREAKS_KEY": "a", "WHOISFREAKS_FREE_KEY": "b", "WHOISXML_KEY": "c",
-           "WHOISJSON_KEY": "d", "WHOXY_KEY": "e", "IP2WHOIS_KEY": "f"}
+           "WHOISJSON_KEY": "d", "WHOXY_KEY": "e", "IP2WHOIS_KEY": "f", "VIEWDNS_KEY": "g"}
     a = build("A", env)
     assert [p.name for p in a] == ["whoisfreaks"] and a[0].key == "a" and a[0].rpm == 35
     b = {p.name: p for p in build("B", env)}

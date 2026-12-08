@@ -17,10 +17,12 @@ from .tlds import idn_cctlds
 from .truth.rdap import BOOTSTRAP_URL, Bootstrap
 
 
-def _domains(root: Path, part: str, limit: int | None) -> list[str]:
-    rows = sample.read(root / ("results/domains.csv" if part == "A" else "results/subset_b.csv"))
-    ds = [r.domain for r in rows]
-    return runner.run_order(runner.spread(ds, limit))
+def _rows(root: Path, part: str):
+    return sample.read(root / ("results/domains.csv" if part == "A" else "results/subset_b.csv"))
+
+
+def _domains(root: Path, part: str, limit: int | None, cap: int | None = None) -> list[str]:
+    return runner.select(_rows(root, part), limit, cap)
 
 
 def _run_id(part: str) -> str:
@@ -75,10 +77,11 @@ async def _run(a, root: Path) -> int:
     if not providers:
         print("no provider keys found in .env", file=sys.stderr)
         return 2
-    ds = _domains(root, a.part, a.limit)
+    rows = _rows(root, a.part)
     async with httpx.AsyncClient(headers={"User-Agent": "wfbench (WHOIS API benchmark)"}) as c:
         results = await asyncio.gather(*(
-            runner.run_provider(p, ds, root / f"data/results_{a.part}_{p.name}.jsonl", c, _run_id(a.part))
+            runner.run_provider(p, runner.select(rows, a.limit, p.max_domains),
+                                root / f"data/results_{a.part}_{p.name}.jsonl", c, _run_id(a.part))
             for p in providers))
     for p, counts in zip(providers, results):
         print(p.name, dict(counts))

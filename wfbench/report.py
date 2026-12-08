@@ -131,21 +131,31 @@ def write_report(root: Path, part: str) -> None:
         rpm = (35 if part == "A" else 10) if name == "whoisfreaks" else p.default_rpm
         meta["providers"][name] = {"n": sum(s.ran for s in scores), "setting": p.setting,
                                    "not_run": sum(not s.ran for s in scores), "rpm": rpm,
+                                   "cap": p.max_domains,
                                    "window": [ts[0], ts[-1]] if ts else None}
     _csv(out / "by_tld.csv", [r for r in all_rows if r.level == "tld"])
     (out / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
-    if len(scored) > 1:
-        common = set.intersection(*({s.domain for s in v if s.ran and s.bucket == "official"}
-                                    for v in scored.values()))
-        for name, scores in scored.items():
-            sub = [s for s in scores if s.domain in common]
+    def _common(names: list[str], key: str) -> None:
+        if len(names) < 2:
+            return
+        common = set.intersection(*({s.domain for s in scored[nm] if s.ran and s.bucket == "official"}
+                                    for nm in names))
+        for nm in names:
+            sub = [s for s in scored[nm] if s.domain in common]
             if sub:
-                all_rows.append(_row(name, "common", "common domains", sub))
+                all_rows.append(_row(nm, "common", key, sub))
+
+    # a provider capped to a trial slice would shrink the shared set for everyone, so it gets its own row
+    full = [nm for nm in scored if not get(nm).max_domains]
+    _common(full, "common domains")
+    if len(full) < len(scored):
+        _common(list(scored), "common domains (trial slice)")
     _csv(out / "by_group.csv", [r for r in all_rows if r.level in ("all", "group", "no_official", "common")])
     lines = [f"# Part {part} results", "",
              "Aggregate scores only. \"Has\" columns are completeness (field filled in, where the registry "
              "publishes it). \"Matches\" columns are accuracy against the registry's own answer (RDAP or "
-             "port 43) fetched in the same window. \"common domains\" rows use only domains every API ran.", "",
+             "port 43) fetched in the same window. \"common domains\" rows use only domains every API ran; "
+             "\"trial slice\" rows add APIs whose free plan covers only part of the list.", "",
              "| Provider | Scope | n | Answer rate | Cached | Has registrar | Has created | Has nameservers "
              "| Matches registrar | Matches created | Matches nameservers | Fresh | p50 ms |",
              "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]

@@ -155,3 +155,51 @@ class IP2Whois(BaseProvider):
             nameservers=n.nameservers(d.get("nameservers")), statuses=n.statuses(st),
             registrant_country=n.country(reg.get("country")),
             registrant_org_present=_org_present(reg.get("organization")) if reg else None))
+
+
+class ViewDNS(BaseProvider):
+    """ViewDNS.info WHOIS API v2. The free Sandbox plan has 250 trial queries, so it runs a
+    250-domain stratified slice of Part B. Its error bodies are undocumented beyond the bad-key case."""
+    name, default_rpm, setting = "viewdns", 30, "default (trial plan)"
+    max_domains = 250
+    _QUOTA_WORDS = ("credit", "quota", "limit", "exceeded", "remaining")
+
+    def request(self, domain):
+        return ("https://api.viewdns.info/whois/v2/",
+                {"apikey": self.key, "domain": domain, "output": "json"}, {})
+
+    def _error(self, body) -> str | None:
+        d = self.load(body)
+        if isinstance(d, dict) and d.get("success") is False:
+            return str(_dict(d.get("error")).get("message") or "error")
+        return None
+
+    def is_quota(self, status, body):
+        if status == 402:
+            return True
+        msg = (self._error(body) or "").lower()
+        return any(w in msg for w in self._QUOTA_WORDS) and "invalid api key" not in msg
+
+    def parse(self, domain, status, body):
+        err = self._error(body)
+        if err:
+            return Record.empty(domain, self.name, status="error", error=err[:80])
+        d = self.load(body)
+        resp = _dict(_dict(d).get("response"))
+        rd = _dict(resp.get("registryData"))
+        if not resp or not rd:
+            return Record.empty(domain, self.name)
+        hosts = _dict(rd.get("nameServers")).get("hostNames") or []
+        ns = [h.get("Address") if isinstance(h, dict) else h for h in hosts]
+        st = rd.get("status")
+        st = st.splitlines() if isinstance(st, str) else st
+        reg = _dict(rd.get("registrant"))
+        return _ok(Record(
+            domain=domain, source=self.name, status="ok",
+            registrar=n.registrar(resp.get("registrarName")),
+            created=n.parse_date(rd.get("standardCreatedDate") or rd.get("createdDate")),
+            updated=n.parse_date(rd.get("standardUpdatedDate") or rd.get("updatedDate")),
+            expires=n.parse_date(rd.get("standardExpiresDate") or rd.get("expiresDate")),
+            nameservers=n.nameservers([x for x in ns if x]), statuses=n.statuses(st),
+            registrant_country=n.country(reg.get("country")),
+            registrant_org_present=_org_present(reg.get("organization")) if reg else None))

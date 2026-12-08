@@ -15,3 +15,9 @@ def test_docs():
 def test_licenses():
     assert "MIT License" in (ROOT / "LICENSE").read_text()
     assert "Creative Commons Attribution 4.0" in (ROOT / "results/LICENSE").read_text()
+
+
+def test_docs_cover_viewdns_slice_and_left_out_tools():
+    t = (ROOT / "README.md").read_text() + (ROOT / "METHOD.md").read_text()
+    assert "ViewDNS" in t and "250" in t and "trial slice" in t
+    assert "SecurityTrails" in t and "IP2Location.io" in t

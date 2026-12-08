@@ -10,6 +10,7 @@ from pathlib import Path
 
 import httpx
 
+from . import sample
 from .providers import AuthError, QuotaExhausted
 from .ratelimit import HostLimiter
 from .schema import Record
@@ -37,6 +38,14 @@ def spread(items: list, n: int | None) -> list:
         return list(items)
     step = len(items) / n
     return [items[int(i * step)] for i in range(n)]
+
+
+def select(rows: list, limit: int | None, cap: int | None) -> list[str]:
+    """Domains for one provider: a stratified slice when its free allowance is capped, then the
+    --limit spread, then the seeded run order. The same cap always gives the same slice."""
+    if cap and cap < len(rows):
+        rows = sample.subset(rows, n=cap)
+    return run_order(spread([r.domain for r in rows], limit))
 
 
 def load_env(path: Path) -> dict[str, str]:

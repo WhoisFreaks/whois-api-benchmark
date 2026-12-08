@@ -1,0 +1,6 @@
+{"status": true, "domain_name": "example-from-fixture.com", "domain_registered": "yes",
+ "create_date": "2010-05-10", "update_date": "2025-03-01", "expiry_date": "2030-05-10",
+ "domain_registrar": {"iana_id": "9999", "registrar_name": "Example Registrar Inc."},
+ "registrant_contact": {"company": "Example Org", "country_name": "United States", "country_code": "US"},
+ "name_servers": ["ns1.example.net", "ns2.example.net"],
+ "domain_status": ["clientTransferProhibited"]}

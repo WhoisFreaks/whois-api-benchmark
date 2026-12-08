@@ -1,0 +1,7 @@
+{"status": 1, "domain_name": "example-from-fixture.com", "domain_registered": "yes",
+ "create_date": "1995-09-19", "update_date": "2016-08-18", "expiry_date": "2017-09-18",
+ "domain_registrar": {"iana_id": 292, "registrar_name": "MarkMonitor, Inc."},
+ "registrant_contact": {"company_name": "Example Network, Inc.", "country_name": "United States", "country_code": "US"},
+ "name_servers": ["dns1.example.com", "dns2.example.com"],
+ "domain_status": ["clientdeleteprohibited", "clienttransferprohibited"],
+ "raw_whois": "REDACTED"}

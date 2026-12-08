@@ -1,0 +1,5 @@
+{"name": "example-from-fixture.com", "registered": true,
+ "registrar": {"name": "MarkMonitor Inc.", "url": "http://www.markmonitor.com"},
+ "created": "1997-09-15T04:00:00.000Z", "changed": "2019-09-09T15:39:04.000Z", "expires": "2028-09-14T04:00:00.000Z",
+ "status": ["clientDeleteProhibited", "clientTransferProhibited"],
+ "nameserver": ["ns1.google.com", "ns2.google.com"]}

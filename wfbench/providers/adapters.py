@@ -1,0 +1,157 @@
+"""One adapter per WHOIS API. Field paths follow each vendor's documented example response."""
+from __future__ import annotations
+
+from .. import normalize as n
+from ..schema import Record
+from .base import BaseProvider
+
+
+def _org_present(value) -> bool | None:
+    if value is None:
+        return None
+    v = str(value).strip().casefold()
+    return bool(v) and not any(m in v for m in ("redacted", "privacy", "not disclosed", "data protected"))
+
+
+def _ok(rec: Record) -> Record:
+    return rec if rec.has_data() else Record.empty(rec.domain, rec.source, cached=rec.cached)
+
+
+class WhoisFreaks(BaseProvider):
+    name, default_rpm, setting = "whoisfreaks", 35, "live (HTTP 210 = cached fallback)"
+
+    def request(self, domain):
+        return ("https://api.whoisfreaks.com/v2.0/whois/live",
+                {"apiKey": self.key, "domainName": domain, "format": "json"}, {})
+
+    def is_quota(self, status, body):
+        return status in (402, 413) or (status >= 400 and b"credit" in body.lower())
+
+    def parse(self, domain, status, body):
+        d = self.load(body)
+        cached = status == 210
+        if not isinstance(d, dict) or str(d.get("domain_registered", "")).lower() == "no":
+            return Record.empty(domain, self.name, cached=cached)
+        reg = d.get("registrant_contact") or {}
+        return _ok(Record(
+            domain=domain, source=self.name, status="ok", cached=cached,
+            registrar=n.registrar((d.get("domain_registrar") or {}).get("registrar_name")),
+            created=n.parse_date(d.get("create_date")), updated=n.parse_date(d.get("update_date")),
+            expires=n.parse_date(d.get("expiry_date")),
+            nameservers=n.nameservers(d.get("name_servers")), statuses=n.statuses(d.get("domain_status")),
+            registrant_country=n.country(reg.get("country_code") or reg.get("country_name")),
+            registrant_org_present=_org_present(reg.get("company")) if reg else None))
+
+
+class WhoisXML(BaseProvider):
+    name, default_rpm, setting = "whoisxml", 60, "default (cached up to 168 h, no _hardRefresh)"
+
+    def request(self, domain):
+        return ("https://www.whoisxmlapi.com/whoisserver/WhoisService",
+                {"apiKey": self.key, "domainName": domain, "outputFormat": "JSON"}, {})
+
+    def is_quota(self, status, body):
+        return b"AUTHENTICATE_05" in body
+
+    def parse(self, domain, status, body):
+        d = self.load(body)
+        w = (d or {}).get("WhoisRecord") if isinstance(d, dict) else None
+        if not isinstance(w, dict):
+            return Record.empty(domain, self.name)
+        reg_data = w.get("registryData") or {}
+
+        def pick(key):
+            return w.get(key) or reg_data.get(key)
+
+        ns = (pick("nameServers") or {}).get("hostNames")
+        st = pick("status")
+        st = st.split() if isinstance(st, str) else st
+        reg = w.get("registrant") or reg_data.get("registrant") or {}
+        return _ok(Record(
+            domain=domain, source=self.name, status="ok",
+            registrar=n.registrar(pick("registrarName")),
+            created=n.parse_date(pick("createdDate")), updated=n.parse_date(pick("updatedDate")),
+            expires=n.parse_date(pick("expiresDate")),
+            nameservers=n.nameservers(ns), statuses=n.statuses(st),
+            registrant_country=n.country(reg.get("countryCode") or reg.get("country")),
+            registrant_org_present=_org_present(reg.get("organization")) if reg else None))
+
+
+class WhoisJSON(BaseProvider):
+    name, default_rpm, setting = "whoisjson", 20, "default (3 h cache, no _forceRefresh)"
+
+    def request(self, domain):
+        return ("https://whoisjson.com/api/v1/whois", {"domain": domain},
+                {"Authorization": f"TOKEN={self.key}"})
+
+    def parse(self, domain, status, body):
+        d = self.load(body)
+        if not isinstance(d, dict) or d.get("registered") is False:
+            return Record.empty(domain, self.name)
+        owner = ((d.get("contacts") or {}).get("owner") or [{}])
+        owner = owner[0] if isinstance(owner, list) and owner else {}
+        return _ok(Record(
+            domain=domain, source=self.name, status="ok",
+            registrar=n.registrar((d.get("registrar") or {}).get("name")),
+            created=n.parse_date(d.get("created")), updated=n.parse_date(d.get("changed")),
+            expires=n.parse_date(d.get("expires")),
+            nameservers=n.nameservers(d.get("nameserver")), statuses=n.statuses(d.get("status")),
+            registrant_country=n.country(owner.get("country")),
+            registrant_org_present=_org_present(owner.get("organization")) if owner else None))
+
+
+class Whoxy(BaseProvider):
+    name, default_rpm, setting = "whoxy", 60, "default (vendor says live)"
+
+    def request(self, domain):
+        return ("https://api.whoxy.com/", {"key": self.key, "whois": domain}, {})
+
+    def is_quota(self, status, body):
+        d = self.load(body)
+        if isinstance(d, dict) and d.get("status") == 0:
+            reason = str(d.get("status_reason", "")).lower()
+            return "credit" in reason or "balance" in reason
+        return False
+
+    def parse(self, domain, status, body):
+        d = self.load(body)
+        if not isinstance(d, dict) or d.get("status") != 1 or str(d.get("domain_registered", "")).lower() == "no":
+            err = (d or {}).get("status_reason") if isinstance(d, dict) else None
+            return Record.empty(domain, self.name, status="error" if err else "no_answer",
+                                error=str(err)[:80] if err else None)
+        reg = d.get("registrant_contact") or {}
+        return _ok(Record(
+            domain=domain, source=self.name, status="ok",
+            registrar=n.registrar((d.get("domain_registrar") or {}).get("registrar_name")),
+            created=n.parse_date(d.get("create_date")), updated=n.parse_date(d.get("update_date")),
+            expires=n.parse_date(d.get("expiry_date")),
+            nameservers=n.nameservers(d.get("name_servers")), statuses=n.statuses(d.get("domain_status")),
+            registrant_country=n.country(reg.get("country_code") or reg.get("country_name")),
+            registrant_org_present=_org_present(reg.get("company_name")) if reg else None))
+
+
+class IP2Whois(BaseProvider):
+    name, default_rpm, setting = "ip2whois", 60, "default"
+
+    def request(self, domain):
+        return ("https://api.ip2whois.com/v2", {"key": self.key, "domain": domain, "format": "json"}, {})
+
+    def is_quota(self, status, body):
+        d = self.load(body)
+        return isinstance(d, dict) and (d.get("error") or {}).get("error_code") == 10004
+
+    def parse(self, domain, status, body):
+        d = self.load(body)
+        if not isinstance(d, dict) or "error" in d:
+            return Record.empty(domain, self.name)
+        st = d.get("status")
+        st = [st] if isinstance(st, str) else st
+        reg = d.get("registrant") or {}
+        return _ok(Record(
+            domain=domain, source=self.name, status="ok",
+            registrar=n.registrar((d.get("registrar") or {}).get("name")),
+            created=n.parse_date(d.get("create_date")), updated=n.parse_date(d.get("update_date")),
+            expires=n.parse_date(d.get("expire_date")),
+            nameservers=n.nameservers(d.get("nameservers")), statuses=n.statuses(st),
+            registrant_country=n.country(reg.get("country")),
+            registrant_org_present=_org_present(reg.get("organization")) if reg else None))

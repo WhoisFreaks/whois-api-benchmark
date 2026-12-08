@@ -1,0 +1,8 @@
+{"WhoisRecord": {"domainName": "example-from-fixture.com",
+ "registrarName": "Markmonitor Inc.",
+ "createdDate": "1997-09-15T07:00:00.000+00:00", "updatedDate": "2024-08-02T02:17:33.000+00:00",
+ "expiresDate": "2028-09-14T07:00:00.000+00:00",
+ "nameServers": {"hostNames": ["ns1.google.com", "ns2.google.com"]},
+ "status": "clientUpdateProhibited clientTransferProhibited",
+ "registrant": {"organization": "Google LLC", "country": "UNITED STATES", "countryCode": "US"},
+ "registryData": {"createdDate": "1997-09-15T04:00:00Z"}}}

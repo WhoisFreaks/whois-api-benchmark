@@ -1,0 +1,6 @@
+{"domain": "example-from-fixture.com", "domain_id": "1",
+ "status": "clientTransferProhibited https://icann.org/epp#clientTransferProhibited",
+ "create_date": "2012-04-03T02:34:32Z", "update_date": "2021-12-03T02:54:57Z", "expire_date": "2024-04-03T02:34:32Z",
+ "domain_age": 3863, "registrar": {"iana_id": "146", "name": "GoDaddy.com, LLC"},
+ "registrant": {"organization": "Domains By Proxy, LLC", "country": "US"},
+ "nameservers": ["vera.ns.cloudflare.com", "walt.ns.cloudflare.com"]}

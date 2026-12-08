@@ -21,7 +21,7 @@ def get(name: str, key: str = "", **kw) -> BaseProvider:
 def build(part: Literal["A", "B"], env: Mapping[str, str]) -> list[BaseProvider]:
     if part == "A":
         key = env.get("WHOISFREAKS_KEY")
-        return [get("whoisfreaks", key=key, rpm=35)] if key else []
+        return [get("whoisfreaks", key=key, rpm=int(env.get("WHOISFREAKS_RPM") or 35))] if key else []
     out = []
     if env.get("WHOISFREAKS_FREE_KEY"):
         out.append(get("whoisfreaks", key=env["WHOISFREAKS_FREE_KEY"], rpm=10))

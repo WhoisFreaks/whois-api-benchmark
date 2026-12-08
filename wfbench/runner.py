@@ -108,23 +108,34 @@ def _append(out: Path, rec: Record) -> None:
 
 
 async def run_provider(provider, domains: list[str], out: Path, client: httpx.AsyncClient,
-                       run_id: str) -> Counter:
+                       run_id: str, concurrency: int = 1) -> Counter:
+    """Look up every unfinished domain with a few workers. The provider's own limiter still caps
+    requests per minute; workers only stop slow responses from holding the run below that cap."""
     done = _done(out)
-    todo = [d for d in domains if d not in done]
+    todo = list(reversed([d for d in domains if d not in done]))  # pop() keeps the run order
     counts: Counter = Counter()
-    for i, d in enumerate(todo):
-        try:
-            rec = await provider.lookup(client, d, run_id=run_id)
-        except (QuotaExhausted, AuthError) as e:
-            reason = "auth" if isinstance(e, AuthError) else "quota exhausted"
-            if isinstance(e, AuthError):
-                print(f"{provider.name}: API key rejected, provider stopped", flush=True)
-            for rest in todo[i:]:
-                _append(out, Record.empty(rest, provider.name, status="not_run", error=reason))
-                counts["not_run"] += 1
-            break
+    stop: list[str] = []
+
+    def write(rec: Record) -> None:
         _append(out, rec)
         counts[rec.status] += 1
+
+    async def worker():
+        while todo and not stop:
+            d = todo.pop()
+            try:
+                rec = await provider.lookup(client, d, run_id=run_id)
+            except (QuotaExhausted, AuthError) as e:
+                if not stop and isinstance(e, AuthError):
+                    print(f"{provider.name}: API key rejected, provider stopped", flush=True)
+                stop.append("auth" if isinstance(e, AuthError) else "quota exhausted")
+                write(Record.empty(d, provider.name, status="not_run", error=stop[-1]))
+                continue
+            write(rec)
+
+    await asyncio.gather(*(worker() for _ in range(max(1, concurrency))))
+    while todo:
+        write(Record.empty(todo.pop(), provider.name, status="not_run", error=stop[0]))
     return counts
 
 

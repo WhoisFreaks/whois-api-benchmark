@@ -27,6 +27,12 @@ class WhoisFreaks(BaseProvider):
     def is_quota(self, status, body):
         return status in (402, 413) or (status >= 400 and b"credit" in body.lower())
 
+    def unsupported(self, status, body):
+        d = self.load(body)
+        if status == 403 and isinstance(d, dict) and "not supported" in str(d.get("error", "")).lower():
+            return str(d.get("error"))
+        return None
+
     def parse(self, domain, status, body):
         d = self.load(body)
         cached = status == 210

@@ -25,7 +25,7 @@
 - **Completeness** counts a field only where the registry publishes it. A missing value lowers completeness.
 - **Accuracy** counts a field only where both the registry and the API have a value. Status codes match when every registry status appears in the API's answer.
 - **Freshness** compares expiry date, last-updated date and status codes.
-- A provider that runs out of free credits stops; the remaining domains are marked "not run" and left out, and each provider's sample size is shown. Domains run in a fixed shuffled order, so an early stop does not remove one whole group, and the "common domains" row compares every API on the same domains. ViewDNS.info's free plan has 250 trial queries, so it runs a fixed 250-domain stratified slice of Part B (same group shares, chosen with the same seed); its scores carry that sample size, and a separate "common domains (trial slice)" row compares every API on those domains.
+- A provider that runs out of free credits stops; the remaining domains are marked "not run" and left out, and each provider's sample size is shown. Domains run in a fixed shuffled order, so an early stop does not remove one whole group, and the "common domains" row compares every API on the same domains.
 - A rejected API key stops that provider with a clear message instead of being scored as empty answers.
 - Latency is reported over answered lookups.
 

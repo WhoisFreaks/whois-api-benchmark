@@ -14,7 +14,7 @@ For every domain, each API's answer is compared with the registry's answer, fetc
 - **Freshness:** expiry date, last-updated date and status codes match the registry today.
 - **Cached share, latency (p50, p95 over answered lookups).**
 
-The summary shows completeness next to accuracy, so an API that returns few fields cannot look accurate by leaving them out. A "common domains" row scores every API on only the domains all of them ran. APIs whose free plan covers only part of Part B appear in a separate "common domains (trial slice)" row, so they do not shrink the shared set for the others.
+The summary shows completeness next to accuracy, so an API that returns few fields cannot look accurate by leaving them out. A "common domains" row scores every API on only the domains all of them ran.
 
 Results are split by group (legacy gTLDs, new gTLDs, ccTLDs, second-level domains like `co.uk`) and by TLD where a TLD has 10 or more domains. Domains with no free official source (no RDAP and no port-43 WHOIS) get their own row: there, only answer rate and completeness can be measured.
 
@@ -34,15 +34,15 @@ Part B is limited to 500 domains because the test uses free tiers only.
 | WhoisFreaks | live; HTTP 210 (cached fallback) reported separately | free-tier key and rate in Part B |
 | WhoisXML API | default (may serve cached data up to 168 hours) | one-time 500 free credits |
 | WhoisJSON | default (3-hour cache) | |
-| Whoxy | default | |
 | IP2WHOIS | default | free plan of [IP2Location.io](https://www.ip2location.io), 500 lookups a month |
-| ViewDNS.info | default | 250 trial queries, so it runs a 250-domain stratified slice of Part B |
 
 ## Not tested
 
 - **DomainTools:** no self-serve API; access is sold through sales contracts.
 - **who.is** and **APILayer:** their terms restrict publishing results or using the service in a comparison.
 - **SecurityTrails:** no free plan; API plans start at $500 a month.
+- **Whoxy:** no free live WHOIS credits; a new account showed a live WHOIS balance of 0 on 8 December 2026.
+- **ViewDNS.info:** its WHOIS API answers "restricted to paid API keys only"; the 250 trial queries do not cover WHOIS.
 - **Web-only tools** (ICANN Lookup, Whois.com, GoDaddy, MxToolbox): no API for a run of this size. ICANN Lookup, RDAP and port 43 are the registry data every API is scored against.
 
 ## What is published

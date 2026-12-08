@@ -117,6 +117,12 @@ def write_report(root: Path, part: str) -> None:
     sample_meta = root / "results/sample_meta.json"
     if sample_meta.exists():
         meta["sample"] = json.loads(sample_meta.read_text())
+    env = root / ".env"
+    a_rpm = 35
+    if env.exists():
+        for line in env.read_text().splitlines():
+            if line.startswith("WHOISFREAKS_RPM="):
+                a_rpm = int(line.split("=", 1)[1].strip() or 35)
     scored: dict[str, list[DomainScore]] = {}
     for name in ALL:
         got = _read(root / f"data/results_{part}_{name}.jsonl")
@@ -128,7 +134,7 @@ def write_report(root: Path, part: str) -> None:
         all_rows += rows
         p = get(name)
         ts = sorted(g.fetched_at for g in got.values() if g.fetched_at)
-        rpm = (35 if part == "A" else 10) if name == "whoisfreaks" else p.default_rpm
+        rpm = (a_rpm if part == "A" else 10) if name == "whoisfreaks" else p.default_rpm
         meta["providers"][name] = {"n": sum(s.ran for s in scores), "setting": p.setting,
                                    "not_run": sum(not s.ran for s in scores), "rpm": rpm,
                                    "cap": p.max_domains,

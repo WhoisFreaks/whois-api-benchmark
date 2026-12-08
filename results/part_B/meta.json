@@ -1,0 +1,85 @@
+{
+  "domains": 500,
+  "generated_at": "2026-12-08T20:26:20+00:00",
+  "part": "B",
+  "providers": {
+    "ip2whois": {
+      "cap": null,
+      "n": 500,
+      "not_run": 0,
+      "rpm": 60,
+      "setting": "default",
+      "window": [
+        "2026-12-08T17:52:35+00:00",
+        "2026-12-08T18:11:50+00:00"
+      ]
+    },
+    "whoisfreaks": {
+      "cap": null,
+      "n": 497,
+      "not_run": 3,
+      "rpm": 10,
+      "setting": "live (HTTP 210 = cached fallback)",
+      "window": [
+        "2026-12-08T17:52:35+00:00",
+        "2026-12-08T18:52:25+00:00"
+      ]
+    },
+    "whoisjson": {
+      "cap": null,
+      "n": 93,
+      "not_run": 407,
+      "rpm": 20,
+      "setting": "default (3 h cache, no _forceRefresh)",
+      "window": [
+        "2026-12-08T17:52:35+00:00",
+        "2026-12-08T18:02:24+00:00"
+      ]
+    },
+    "whoisxml": {
+      "cap": null,
+      "n": 81,
+      "not_run": 419,
+      "rpm": 60,
+      "setting": "default (cached up to 168 h, no _hardRefresh)",
+      "window": [
+        "2026-12-08T17:52:35+00:00",
+        "2026-12-08T17:57:35+00:00"
+      ]
+    }
+  },
+  "sample": {
+    "built_at": "2026-12-08T16:24:25+00:00",
+    "crtsh_tlds": 55,
+    "domains": 12000,
+    "groups_part_a": {
+      "cctld": 6000,
+      "legacy_gtld": 2000,
+      "new_gtld": 2500,
+      "sld": 1500
+    },
+    "groups_part_b": {
+      "cctld": 250,
+      "legacy_gtld": 83,
+      "new_gtld": 104,
+      "sld": 63
+    },
+    "seed": 20261208,
+    "tranco_list_id": "648YX"
+  },
+  "tool_version": "0.1.0",
+  "truth_sources": {
+    "none:no_answer": 55,
+    "port43:error": 35,
+    "port43:no_answer": 1,
+    "port43:ok": 121,
+    "rdap+registrar:ok": 143,
+    "rdap:error": 5,
+    "rdap:no_answer": 1,
+    "rdap:ok": 139
+  },
+  "truth_window": [
+    "2026-12-08T17:52:53+00:00",
+    "2026-12-08T18:02:21+00:00"
+  ]
+}

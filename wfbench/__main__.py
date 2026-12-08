@@ -81,7 +81,8 @@ async def _run(a, root: Path) -> int:
     async with httpx.AsyncClient(headers={"User-Agent": "wfbench (WHOIS API benchmark)"}) as c:
         results = await asyncio.gather(*(
             runner.run_provider(p, runner.select(rows, a.limit, p.max_domains),
-                                root / f"data/results_{a.part}_{p.name}.jsonl", c, _run_id(a.part))
+                                root / f"data/results_{a.part}_{p.name}.jsonl", c, _run_id(a.part),
+                                concurrency=max(4, p.rpm // 10))
             for p in providers))
     for p, counts in zip(providers, results):
         print(p.name, dict(counts))

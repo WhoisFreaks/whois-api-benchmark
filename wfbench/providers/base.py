@@ -67,6 +67,10 @@ class BaseProvider:
     def is_quota(self, http_status: int, body: bytes) -> bool:
         return False
 
+    def unsupported(self, http_status: int, body: bytes) -> str | None:
+        """The provider does not cover this domain's extension: a no-answer for this domain, not a bad key."""
+        return None
+
     @staticmethod
     def load(body: bytes):
         try:
@@ -96,6 +100,9 @@ class BaseProvider:
                 return Record.empty(domain, self.name, status="error", error=err, fetched_at=fetched)
             if self.is_quota(r.status_code, r.content):
                 raise QuotaExhausted(self.name)
+            unsupported = self.unsupported(r.status_code, r.content)
+            if unsupported:
+                return Record.empty(domain, self.name, error=unsupported, fetched_at=fetched, latency_ms=ms)
             if r.status_code in (401, 403):
                 raise AuthError(f"{self.name}: HTTP {r.status_code}, check the API key")
             if r.status_code == 429 or r.status_code >= 500:

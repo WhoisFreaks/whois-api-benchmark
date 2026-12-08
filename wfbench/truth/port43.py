@@ -60,8 +60,8 @@ def parse(domain: str, text: str) -> Record:
         if field:
             found.setdefault(field, []).append(value)
     head = "\n".join(text.strip().splitlines()[:30]).casefold()
-    if not found.get("nameservers") and not found.get("created") and not found.get("expires") \
-            and (not text.strip() or any(p in head for p in _NOT_FOUND)):
+    not_found = bool(text.strip()) and any(p in head for p in _NOT_FOUND)
+    if not found.get("nameservers") and not found.get("created") and not found.get("expires") and not_found:
         return Record.empty(domain, "port43")
 
     def first(field):
@@ -83,7 +83,10 @@ def parse(domain: str, text: str) -> Record:
         registrant_country=n.country(first("registrant_country")),
         registrant_org_present=(org is not None and "redacted" not in org.casefold()) if org else None,
     )
-    return rec if rec.has_data() or rec.statuses else Record.empty(domain, "port43")
+    if rec.has_data() or rec.statuses:
+        return rec
+    # nothing parsed and no "not found" wording: throttled, blocked or an unknown format
+    return Record.empty(domain, "port43", status="error", error="unparsed reply")
 
 
 async def query(host: str, domain: str, timeout: float = 15.0) -> str:

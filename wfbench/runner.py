@@ -73,9 +73,15 @@ def check_frozen(root: Path) -> None:
 
 
 def _done(out: Path) -> set[str]:
+    """Domains whose latest row is final (ok or no_answer); errors and not_run are retried."""
     if not out.exists():
         return set()
-    return {Record.from_json(l).domain for l in out.read_text(encoding="utf-8").splitlines() if l}
+    last = {}
+    for line in out.read_text(encoding="utf-8").splitlines():
+        if line:
+            r = Record.from_json(line)
+            last[r.domain] = r.status
+    return {d for d, st in last.items() if st in ("ok", "no_answer")}
 
 
 def _append(out: Path, rec: Record) -> None:

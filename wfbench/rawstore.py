@@ -21,14 +21,19 @@ def save(run_id: str, source: str, domain: str, body: bytes) -> Path:
     return p
 
 
-def purge(older_than_days: int = 30) -> int:
-    base = root()
-    if not base.exists():
-        return 0
+def purge(older_than_days: int = 30, root: Path | None = None) -> int:
+    """Delete raw run folders and per-domain parsed files (data/results_*, data/truth_*) past the window."""
     cutoff = time.time() - older_than_days * 86400
     removed = 0
-    for run in base.iterdir():
-        if run.is_dir() and run.stat().st_mtime < cutoff:
-            shutil.rmtree(run)
-            removed += 1
+    base = globals()["root"]()
+    if base.exists():
+        for run in base.iterdir():
+            if run.is_dir() and run.stat().st_mtime < cutoff:
+                shutil.rmtree(run)
+                removed += 1
+    if root is not None and (root / "data").exists():
+        for f in list((root / "data").glob("results_*.jsonl")) + list((root / "data").glob("truth_*.jsonl")):
+            if f.stat().st_mtime < cutoff:
+                f.unlink()
+                removed += 1
     return removed

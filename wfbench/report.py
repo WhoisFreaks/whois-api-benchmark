@@ -109,6 +109,8 @@ def write_report(root: Path, part: str) -> None:
     meta = {"part": part, "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "tool_version": __version__, "domains": len(groups),
             "truth_sources": {}, "providers": {}}
+    stamps = sorted(r.fetched_at for r in truth.values() if r.fetched_at)
+    meta["truth_window"] = [stamps[0], stamps[-1]] if stamps else None
     for r in truth.values():
         k = f"{r.source}:{r.status}"
         meta["truth_sources"][k] = meta["truth_sources"].get(k, 0) + 1
@@ -123,8 +125,11 @@ def write_report(root: Path, part: str) -> None:
         rows = aggregate(name, scores, groups)
         all_rows += rows
         p = get(name)
+        ts = sorted(g.fetched_at for g in got.values() if g.fetched_at)
+        rpm = (35 if part == "A" else 10) if name == "whoisfreaks" else p.default_rpm
         meta["providers"][name] = {"n": sum(s.ran for s in scores), "setting": p.setting,
-                                   "not_run": sum(not s.ran for s in scores)}
+                                   "not_run": sum(not s.ran for s in scores), "rpm": rpm,
+                                   "window": [ts[0], ts[-1]] if ts else None}
     _csv(out / "by_group.csv", [r for r in all_rows if r.level in ("all", "group", "no_official")])
     _csv(out / "by_tld.csv", [r for r in all_rows if r.level == "tld"])
     (out / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")

@@ -113,7 +113,7 @@ def main(argv=None, root: Path | None = None) -> int:
             write_report(root, a.part)
             return 0
         if a.cmd == "purge":
-            print(f"removed {rawstore.purge()} raw run folders older than 30 days")
+            print(f"removed {rawstore.purge(root=root)} raw folders and data files older than 30 days")
             return 0
     except runner.NotFrozen as e:
         print(str(e), file=sys.stderr)

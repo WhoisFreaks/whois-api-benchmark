@@ -18,7 +18,7 @@
 - Where IANA lists neither an RDAP service nor a port-43 WHOIS server for the TLD, the domain goes into the "no free official source" row.
 - Domains whose registry lookup failed are left out of the scores and counted in each test's `meta.json`.
 - Some registries (registro.br for state domains under gov.br, and nic.in) answer an RDAP query for a name they do not hold with the record of its parent domain. An RDAP answer whose `ldhName` is a different domain does not count as the registry's record for the name asked about.
-- Registry quirks handled when reading answers: .dk port 43 lists nameservers as "Hostname" lines under a "Nameservers" heading and uses "DNS" for the domain itself; .uz RDAP pads nameserver lists with a `not.defined` placeholder, which is dropped for every source. Stored answers were re-read with these fixes on 9 December 2026. Failed lookups were retried; WhoisFreaks lookups that errored were retried once on 9 December 2026.
+- Registry quirks handled when reading answers: .dk port 43 lists nameservers as "Hostname" lines under a "Nameservers" heading and uses "DNS" for the domain itself; .uz RDAP pads nameserver lists with a `not.defined` placeholder, which is dropped for every source. .uz RDAP gives reserved domains an expiry of 2100-01-01 and the status "inactive", where its port 43 WHOIS shows no expiry and "RESERVED"; both forms count as the same status for .uz. Any date in or after the year 2100 is treated as a placeholder and not counted, for every source. Stored answers were re-read with these fixes on 9 December 2026. Failed lookups were retried; WhoisFreaks lookups that errored were retried once on 9 December 2026.
 
 ## Scoring
 

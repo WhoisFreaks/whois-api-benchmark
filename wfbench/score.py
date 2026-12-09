@@ -82,6 +82,22 @@ def same_registrar(truth: Record, got: Record) -> bool:
     return any(registrar_match(form, got.registrar) for form in {truth.registrar, *truth.registrar_aliases} if form)
 
 
+_PLACEHOLDER_YEAR = 2100  # .uz RDAP gives 2100-01-01 for reserved domains whose port 43 WHOIS shows no expiry
+
+# The same registry reports one state under two names: .uz RDAP "inactive" is port 43 "RESERVED".
+_REGISTRY_STATUS_EQUIV = {"uz": {"reserved": "inactive"}}
+
+
+def _value(name: str, rec: Record):
+    v = getattr(rec, name)
+    if name in DATE_FIELDS and v is not None and v.year >= _PLACEHOLDER_YEAR:
+        return None
+    if name == "statuses" and v:
+        equiv = _REGISTRY_STATUS_EQUIV.get(rec.domain.rsplit(".", 1)[-1], {})
+        return frozenset(equiv.get(s, s) for s in v)
+    return v
+
+
 def _match(name: str, truth, got) -> bool:
     if name == "statuses":
         return truth <= got
@@ -101,7 +117,7 @@ def compare(truth: Record, got: Record) -> DomainScore:
         bucket = "official"
     fields = {}
     for name in FIELDS:
-        tv, gv = getattr(truth, name), getattr(got, name)
+        tv, gv = _value(name, truth), _value(name, got)
         if bucket == "official":
             present = None if not _has(tv) else (_has(gv) if answered else False)
             comparable = _has(tv) and _has(gv) and answered

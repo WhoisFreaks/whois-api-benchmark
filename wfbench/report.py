@@ -103,6 +103,7 @@ def write_report(root: Path, part: str) -> None:
     lst = root / ("results/domains.csv" if part == "A" else "results/subset_b.csv")
     groups = {r.domain: (r.group, r.suffix) for r in sample.read(lst)}
     truth = _read(root / f"data/truth_{part}.jsonl")
+    truth = {d: r for d, r in truth.items() if d in groups}  # rows replaced in the sample keep old records
     out = root / f"results/part_{part}"
     out.mkdir(parents=True, exist_ok=True)
     all_rows: list[AggRow] = []
@@ -128,7 +129,7 @@ def write_report(root: Path, part: str) -> None:
         got = _read(root / f"data/results_{part}_{name}.jsonl")
         if not got:
             continue
-        scores = [compare(truth[d], g) for d, g in got.items() if d in truth]
+        scores = [compare(truth[d], g) for d, g in got.items() if d in truth and d in groups]
         scored[name] = scores
         rows = aggregate(name, scores, groups)
         all_rows += rows

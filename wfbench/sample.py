@@ -25,6 +25,13 @@ class SampleRow:
     source: str
 
 
+def excluded_reason(domain: str, sfx: str) -> str | None:
+    """Why a frozen sample row is left out of scoring, or None. The sample file itself never changes."""
+    if domain == f"www.{sfx}":
+        return "www directly under a public suffix is a hostname, not a registered domain"
+    return None
+
+
 def read_tranco(lines: Iterable[str]) -> list[str]:
     """Tranco CSV lines are 'rank,domain'."""
     out = []
@@ -42,7 +49,7 @@ def _candidates(domains: Iterable[str], source: str) -> list[SampleRow]:
         if not d or d.startswith("*"):
             continue
         reg = registrable(d)
-        if not reg or reg in seen:
+        if not reg or reg in seen or excluded_reason(reg, suffix(reg)):
             continue
         seen.add(reg)
         rows.append(SampleRow(reg, suffix(reg), group(reg), source))
@@ -103,6 +110,30 @@ def subset(rows: list[SampleRow], n: int = 500, seed: int = SEED) -> list[Sample
                     chosen.append(by_suffix[sfx].pop())
                     picked += 1
     return sorted(chosen, key=lambda r: (r.group, r.suffix, r.domain))
+
+
+def replace_invalid(rows: list[SampleRow], tranco_rows: Iterable[str], seed: int = SEED
+                    ) -> tuple[list[SampleRow], list[tuple[SampleRow, SampleRow]]]:
+    """Swap rows that are not registered domains for the next Tranco candidate in build()'s seeded order,
+    same suffix first, else same group under the suffix cap. Every other row, and the Part B subset, stay."""
+    rnd = random.Random(seed)
+    pool = _candidates(tranco_rows, "tranco")
+    rnd.shuffle(pool)  # build() shuffles the Tranco pool first, so this order matches it
+    keep = [r for r in rows if not excluded_reason(r.domain, r.suffix)]
+    taken = {r.domain for r in keep}
+    per_suffix = Counter(r.suffix for r in keep)
+    swaps = []
+    for bad in (r for r in rows if excluded_reason(r.domain, r.suffix)):
+        free = [c for c in pool if c.domain not in taken and c.group == bad.group
+                and per_suffix[c.suffix] < CAPS.get(c.group, 10**9)]
+        rep = next((c for c in free if c.suffix == bad.suffix), free[0] if free else None)
+        if rep is None:
+            continue
+        keep.append(rep)
+        taken.add(rep.domain)
+        per_suffix[rep.suffix] += 1
+        swaps.append((bad, rep))
+    return sorted(keep, key=lambda r: (r.group, r.suffix, r.domain)), swaps
 
 
 def group_counts(rows: Iterable[SampleRow]) -> dict[str, int]:

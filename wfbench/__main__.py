@@ -55,6 +55,27 @@ def cmd_sample(a, root: Path) -> int:
     return 0
 
 
+def cmd_replace_invalid(a, root: Path) -> int:
+    """Swap sample rows that are not registered domains (www.gt) for the next seeded Tranco candidate."""
+    path = root / "results/domains.csv"
+    rows, swaps = sample.replace_invalid(sample.read(path), sample.fetch_tranco(a.tranco_id))
+    if not swaps:
+        print("nothing to replace")
+        return 0
+    sample.write(rows, path)
+    meta_path = root / "results/sample_meta.json"
+    meta = json.loads(meta_path.read_text())
+    meta["replaced"] = meta.get("replaced", []) + [
+        {"removed": old.domain, "added": new.domain, "reason": sample.excluded_reason(old.domain, old.suffix),
+         "at": datetime.now(timezone.utc).isoformat(timespec="seconds")} for old, new in swaps]
+    meta_path.write_text(json.dumps(meta, indent=2) + "\n")
+    for old, new in swaps:
+        print(f"{old.domain} -> {new.domain}")
+    print(runner.freeze_lists(root), end="")
+    print("Commit results/, then run truth and providers for the new rows.")
+    return 0
+
+
 async def _truth(a, root: Path) -> int:
     runner.check_frozen(root)
     ds = _domains(root, a.part, a.limit)
@@ -97,6 +118,8 @@ def main(argv=None, root: Path | None = None) -> int:
     s.add_argument("--tranco-id", required=True)
     s.add_argument("--crtsh-tlds", type=int, default=300)
     s.add_argument("--limit", type=int)
+    ri = sub.add_parser("replace-invalid")
+    ri.add_argument("--tranco-id", required=True)
     for name in ("truth", "run"):
         p = sub.add_parser(name)
         p.add_argument("--part", choices=["A", "B"], required=True)
@@ -110,6 +133,8 @@ def main(argv=None, root: Path | None = None) -> int:
     try:
         if a.cmd == "sample":
             return cmd_sample(a, root)
+        if a.cmd == "replace-invalid":
+            return cmd_replace_invalid(a, root)
         if a.cmd == "truth":
             return asyncio.run(_truth(a, root))
         if a.cmd == "run":

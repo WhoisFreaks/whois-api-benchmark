@@ -15,5 +15,31 @@
     "sld": 63
   },
   "built_at": "2026-12-08T16:24:25+00:00",
-  "domains": 12000
+  "domains": 12000,
+  "replaced": [
+    {
+      "removed": "www.gt",
+      "added": "mn.gt",
+      "reason": "www directly under a public suffix is a hostname, not a registered domain",
+      "at": "2026-12-09T06:25:06+00:00"
+    },
+    {
+      "removed": "www.mo",
+      "added": "mgm.mo",
+      "reason": "www directly under a public suffix is a hostname, not a registered domain",
+      "at": "2026-12-09T06:25:06+00:00"
+    },
+    {
+      "removed": "www.th",
+      "added": "redcross.th",
+      "reason": "www directly under a public suffix is a hostname, not a registered domain",
+      "at": "2026-12-09T06:25:06+00:00"
+    },
+    {
+      "removed": "www.va",
+      "added": "oessh.va",
+      "reason": "www directly under a public suffix is a hostname, not a registered domain",
+      "at": "2026-12-09T06:25:06+00:00"
+    }
+  ]
 }

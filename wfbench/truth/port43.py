@@ -20,7 +20,24 @@ _LABELS = {
     "statuses": {"domain status", "status", "state"},
     "registrant_country": {"registrant country", "registrant country code"},
     "registrant_org": {"registrant organization", "registrant organisation", "registrant org"},
+    "registrar_iana": {"registrar iana id", "sponsoring registrar iana id", "registrar iana"},
 }
+_REG_BLOCK = {"name", "organization", "organisation", "org"}  # .sk: "Registrar: WEBS-0001" then "Name: ..."
+
+
+def _registrar_block(text: str) -> list[str]:
+    out, inside = [], False
+    for raw in text.splitlines():
+        m = _KEY.match(raw)
+        if not raw.strip():
+            inside = False
+        elif m:
+            key = m.group(1).strip().casefold()
+            if key in _LABELS["registrar"]:
+                inside = True
+            elif inside and key in _REG_BLOCK and m.group(2):
+                out.append(m.group(2))
+    return out
 _LOOKUP = {label: field for field, labels in _LABELS.items() for label in labels}
 _NOT_FOUND = ("no match", "not found", "no entries found", "status: free", "no data found",
               "is available", "no object found", "nothing found", "not registered")
@@ -85,6 +102,8 @@ def parse(domain: str, text: str) -> Record:
     rec = Record(
         domain=domain, source="port43", status="ok",
         registrar=n.registrar(reg),
+        registrar_aliases=frozenset(a for a in map(n.registrar, _registrar_block(text)) if a and a != n.registrar(reg)),
+        registrar_iana=(first("registrar_iana") or "").strip() if (first("registrar_iana") or "").strip().isdigit() else None,
         created=n.parse_date(first("created")),
         updated=n.parse_date(first("updated")),
         expires=n.parse_date(first("expires")),

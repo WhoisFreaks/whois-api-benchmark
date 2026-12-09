@@ -8,7 +8,7 @@ from typing import Literal
 
 Status = Literal["ok", "no_answer", "error", "not_run"]
 _DATE_FIELDS = ("created", "updated", "expires")
-_SET_FIELDS = ("nameservers", "statuses")
+_SET_FIELDS = ("nameservers", "statuses", "registrar_aliases")
 
 
 @dataclass(frozen=True)
@@ -19,6 +19,8 @@ class Record:
     http_status: int | None = None
     cached: bool | None = None
     registrar: str | None = None
+    registrar_aliases: frozenset[str] = field(default_factory=frozenset)  # other forms the registry gives
+    registrar_iana: str | None = None
     created: date | None = None
     updated: date | None = None
     expires: date | None = None

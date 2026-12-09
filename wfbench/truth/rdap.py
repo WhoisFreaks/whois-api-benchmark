@@ -55,10 +55,25 @@ def _is_real(value) -> bool:
     return bool(v) and not any(m in v for m in _REDACTED)
 
 
+def _text(val) -> str | None:
+    return " ".join(map(str, val)) if isinstance(val, list) else (str(val) if val else None)
+
+
+def iana_id(value) -> str | None:
+    v = str(value or "").strip()
+    return v if v.isdigit() else None
+
+
 def parse(domain: str, body: dict, source: str = "rdap") -> Record:
     if not isinstance(body, dict) or "errorCode" in body or body.get("objectClassName") != "domain":
         return Record.empty(domain, source)
+    ldh = str(body.get("ldhName") or "").strip().rstrip(".").casefold()
+    if ldh and ldh != domain.strip().rstrip(".").casefold():
+        # some registries (registro.br) answer a name they do not hold with the parent's record
+        return Record.empty(domain, source)
     registrar = None
+    forms: list[str] = []
+    iana = None
     reg_country = None
     reg_org = None
     for e in _entities(body):
@@ -68,8 +83,12 @@ def parse(domain: str, body: dict, source: str = "rdap") -> Record:
         card = _vcard(e)
         if "registrar" in roles and registrar is None:
             fn = _vfield(card, "fn") or _vfield(card, "org")
-            val = fn[3] if fn and len(fn) > 3 else None
-            registrar = " ".join(map(str, val)) if isinstance(val, list) else val
+            registrar = _text(fn[3]) if fn and len(fn) > 3 else None
+            org = _vfield(card, "org")
+            forms = [e.get("handle"), _text(org[3]) if org and len(org) > 3 else None]
+            for pid in e.get("publicIds") or []:
+                if isinstance(pid, dict) and "iana" in str(pid.get("type", "")).casefold():
+                    iana = iana_id(pid.get("identifier"))
         if "registrant" in roles and reg_country is None:
             adr = _vfield(card, "adr")
             if adr:
@@ -86,6 +105,8 @@ def parse(domain: str, body: dict, source: str = "rdap") -> Record:
     return Record(
         domain=domain, source=source, status="ok",
         registrar=n.registrar(registrar),
+        registrar_aliases=frozenset(a for a in map(n.registrar, forms) if a and a != n.registrar(registrar)),
+        registrar_iana=iana,
         created=n.parse_date(events.get("registration")),
         updated=n.parse_date(events.get("last changed")),
         expires=n.parse_date(events.get("expiration")),

@@ -63,15 +63,26 @@ def registrar_match(a: str, b: str) -> bool:
         return True
     ta = {w for w in wa if len(w) > 1 and w not in _LEGAL | _GENERIC}
     tb = {w for w in wb if len(w) > 1 and w not in _LEGAL | _GENERIC}
+    ja = "".join(w for w in wa if w not in _LEGAL | _GENERIC)
+    if ja and ja == "".join(w for w in wb if w not in _LEGAL | _GENERIC):  # "a k i s gmbh" and "a k i s"
+        return True
     if not ta or not tb:  # nothing but generic words left: no basis to call them the same
         return False
     small, big = sorted((ta, tb), key=len)
     return small <= big
 
 
+_RESERVED_IANA = {"9994", "9995", "9996", "9997", "9998", "9999"}  # registry operator / reserved IDs
+
+
+def same_registrar(truth: Record, got: Record) -> bool:
+    """Any form the registry gives (name, handle, org, port 43 name line) matches, or the IANA IDs agree."""
+    if truth.registrar_iana and truth.registrar_iana == got.registrar_iana and truth.registrar_iana not in _RESERVED_IANA:
+        return True
+    return any(registrar_match(form, got.registrar) for form in {truth.registrar, *truth.registrar_aliases} if form)
+
+
 def _match(name: str, truth, got) -> bool:
-    if name == "registrar":
-        return registrar_match(truth, got)
     if name == "statuses":
         return truth <= got
     if name in DATE_FIELDS:  # registries publish dates in local time; allow one calendar day
@@ -93,7 +104,11 @@ def compare(truth: Record, got: Record) -> DomainScore:
         tv, gv = getattr(truth, name), getattr(got, name)
         if bucket == "official":
             present = None if not _has(tv) else (_has(gv) if answered else False)
-            match = _match(name, tv, gv) if (_has(tv) and _has(gv) and answered) else None
+            comparable = _has(tv) and _has(gv) and answered
+            if name == "registrar":
+                match = same_registrar(truth, got) if comparable else None
+            else:
+                match = _match(name, tv, gv) if comparable else None
         elif bucket == "no_official":
             present, match = (_has(gv) if answered else False), None
         else:

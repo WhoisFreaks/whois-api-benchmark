@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from .. import normalize as n
 from ..schema import Record
+from ..truth.rdap import iana_id
 from .base import BaseProvider, _dict
 
 
@@ -47,6 +48,7 @@ class WhoisFreaks(BaseProvider):
         return _ok(Record(
             domain=domain, source=self.name, status="ok", cached=cached,
             registrar=n.registrar(_dict(pick("domain_registrar")).get("registrar_name")),
+            registrar_iana=iana_id(_dict(pick("domain_registrar")).get("iana_id")),
             created=n.parse_date(pick("create_date")), updated=n.parse_date(pick("update_date")),
             expires=n.parse_date(pick("expiry_date")),
             nameservers=n.nameservers(pick("name_servers")), statuses=n.statuses(pick("domain_status")),
@@ -80,7 +82,7 @@ class WhoisXML(BaseProvider):
         reg = _dict(w.get("registrant")) or _dict(reg_data.get("registrant"))
         return _ok(Record(
             domain=domain, source=self.name, status="ok",
-            registrar=n.registrar(pick("registrarName")),
+            registrar=n.registrar(pick("registrarName")), registrar_iana=iana_id(pick("registrarIANAID")),
             created=n.parse_date(pick("createdDate")), updated=n.parse_date(pick("updatedDate")),
             expires=n.parse_date(pick("expiresDate")),
             nameservers=n.nameservers(ns), statuses=n.statuses(st),
@@ -104,6 +106,7 @@ class WhoisJSON(BaseProvider):
         return _ok(Record(
             domain=domain, source=self.name, status="ok",
             registrar=n.registrar(_dict(d.get("registrar")).get("name")),
+            registrar_iana=iana_id(_dict(d.get("registrar")).get("id")),
             created=n.parse_date(d.get("created")), updated=n.parse_date(d.get("changed")),
             expires=n.parse_date(d.get("expires")),
             nameservers=n.nameservers(d.get("nameserver")), statuses=n.statuses(d.get("status")),
@@ -134,6 +137,7 @@ class Whoxy(BaseProvider):
         return _ok(Record(
             domain=domain, source=self.name, status="ok",
             registrar=n.registrar(_dict(d.get("domain_registrar")).get("registrar_name")),
+            registrar_iana=iana_id(_dict(d.get("domain_registrar")).get("iana_id")),
             created=n.parse_date(d.get("create_date")), updated=n.parse_date(d.get("update_date")),
             expires=n.parse_date(d.get("expiry_date")),
             nameservers=n.nameservers(d.get("name_servers")), statuses=n.statuses(d.get("domain_status")),
@@ -161,6 +165,7 @@ class IP2Whois(BaseProvider):
         return _ok(Record(
             domain=domain, source=self.name, status="ok",
             registrar=n.registrar(_dict(d.get("registrar")).get("name")),
+            registrar_iana=iana_id(_dict(d.get("registrar")).get("iana_id")),
             created=n.parse_date(d.get("create_date")), updated=n.parse_date(d.get("update_date")),
             expires=n.parse_date(d.get("expire_date")),
             nameservers=n.nameservers(d.get("nameservers")), statuses=n.statuses(st),

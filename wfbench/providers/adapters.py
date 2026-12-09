@@ -39,12 +39,17 @@ class WhoisFreaks(BaseProvider):
         if not isinstance(d, dict) or str(d.get("domain_registered", "")).lower() == "no":
             return Record.empty(domain, self.name, cached=cached)
         reg = _dict(d.get("registrant_contact"))
+        reg_data = _dict(d.get("registry_data"))
+
+        def pick(key):  # registry copy first, as for WhoisXML; contacts stay with the registrar copy
+            return reg_data.get(key) or d.get(key)
+
         return _ok(Record(
             domain=domain, source=self.name, status="ok", cached=cached,
-            registrar=n.registrar(_dict(d.get("domain_registrar")).get("registrar_name")),
-            created=n.parse_date(d.get("create_date")), updated=n.parse_date(d.get("update_date")),
-            expires=n.parse_date(d.get("expiry_date")),
-            nameservers=n.nameservers(d.get("name_servers")), statuses=n.statuses(d.get("domain_status")),
+            registrar=n.registrar(_dict(pick("domain_registrar")).get("registrar_name")),
+            created=n.parse_date(pick("create_date")), updated=n.parse_date(pick("update_date")),
+            expires=n.parse_date(pick("expiry_date")),
+            nameservers=n.nameservers(pick("name_servers")), statuses=n.statuses(pick("domain_status")),
             registrant_country=n.country(reg.get("country_code") or reg.get("country_name")),
             registrant_org_present=_org_present(reg.get("company")) if reg else None))
 

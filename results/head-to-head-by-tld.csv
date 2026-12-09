@@ -1,8 +1,8 @@
 provider,level,key,n,answer_rate,cached_share,freshness,p50_ms,p95_ms,complete_registrar,complete_created,complete_updated,complete_expires,complete_nameservers,complete_statuses,complete_registrant_country,accurate_registrar,accurate_created,accurate_nameservers
 whoisfreaks,tld,biz,17,1.0,0.0,1.0,1166,2168,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,1.0,0.9412
-whoisfreaks,tld,com,17,1.0,0.0,0.7647,1071,7407,0.4706,1.0,1.0,1.0,1.0,0.7647,0.7857,1.0,1.0,1.0
+whoisfreaks,tld,com,17,1.0,0.0,1.0,1071,7407,1.0,1.0,1.0,1.0,1.0,1.0,0.7857,1.0,1.0,1.0
 whoisfreaks,tld,info,14,1.0,0.0,1.0,1002,1652,1.0,1.0,1.0,1.0,1.0,1.0,0.8462,1.0,1.0,0.9286
-whoisfreaks,tld,net,16,1.0,0.0,0.625,1276,8839,0.5625,1.0,1.0,1.0,1.0,0.6875,0.6923,1.0,1.0,1.0
+whoisfreaks,tld,net,16,1.0,0.0,1.0,1276,8839,1.0,1.0,1.0,1.0,1.0,1.0,0.6923,1.0,1.0,1.0
 whoisfreaks,tld,org,18,1.0,0.0,1.0,1266,12879,1.0,1.0,1.0,1.0,1.0,1.0,0.5333,1.0,1.0,1.0
 ip2whois,tld,biz,17,1.0,,0.5294,1254,11032,1.0,1.0,1.0,1.0,1.0,1.0,0.0,1.0,1.0,1.0
 ip2whois,tld,com,17,1.0,,0.5294,1807,6824,1.0,1.0,1.0,1.0,1.0,1.0,0.3571,1.0,1.0,1.0

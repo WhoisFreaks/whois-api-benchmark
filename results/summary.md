@@ -6,20 +6,20 @@ Aggregate scores only. "Has" columns are completeness (field filled in, where th
 
 | Provider | Scope | n | Answer rate | Cached | Has registrar | Has created | Has nameservers | Matches registrar | Matches created | Matches nameservers | Fresh | p50 ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| whoisfreaks | all | 9585 | 99.5% | 0.1% | 91.2% | 99.0% | 98.9% | 97.9% | 99.5% | 99.4% | 87.0% | 943 |
-| whoisfreaks | cctld | 4209 | 99.1% | 0.0% | 97.3% | 98.3% | 98.0% | 96.9% | 99.1% | 99.7% | 83.7% | 913 |
-| whoisfreaks | legacy_gtld | 1987 | 100.0% | 0.0% | 67.5% | 100.0% | 100.0% | 99.0% | 99.6% | 99.3% | 76.1% | 1156 |
+| whoisfreaks | all | 9585 | 99.5% | 0.1% | 99.2% | 99.0% | 98.9% | 98.2% | 99.7% | 99.5% | 92.3% | 943 |
+| whoisfreaks | cctld | 4209 | 99.1% | 0.0% | 98.4% | 98.3% | 98.0% | 96.9% | 99.2% | 99.7% | 84.3% | 913 |
+| whoisfreaks | legacy_gtld | 1987 | 100.0% | 0.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 99.9% | 100.0% | 1156 |
 | whoisfreaks | new_gtld | 2286 | 99.7% | 0.4% | 99.7% | 99.7% | 99.6% | 99.7% | 100.0% | 99.0% | 99.8% | 815 |
 | whoisfreaks | sld | 1103 | 99.7% | 0.0% | 99.4% | 97.7% | 98.5% | 94.9% | 99.9% | 98.6% | 91.7% | 949 |
-| whoisfreaks | no free official source | 1129 | 96.9% | 0.5% | 36.0% | 46.2% | 96.7% |  |  |  |  | 902 |
+| whoisfreaks | no free official source | 1129 | 96.9% | 0.5% | 37.1% | 46.2% | 96.7% |  |  |  |  | 902 |
 
 ## Head-to-head test: WHOIS APIs on the same domains
 
 | Provider | Scope | n | Answer rate | Cached | Has registrar | Has created | Has nameservers | Matches registrar | Matches created | Matches nameservers | Fresh | p50 ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| whoisfreaks | all | 402 | 99.5% | 0.2% | 93.8% | 98.7% | 98.4% | 98.2% | 100.0% | 99.5% | 88.6% | 1137 |
-| whoisfreaks | cctld | 172 | 100.0% | 0.0% | 96.5% | 98.0% | 98.1% | 97.1% | 100.0% | 100.0% | 83.3% | 1146 |
-| whoisfreaks | legacy_gtld | 82 | 100.0% | 0.0% | 80.5% | 100.0% | 100.0% | 100.0% | 100.0% | 97.6% | 87.8% | 1168 |
+| whoisfreaks | all | 402 | 99.5% | 0.2% | 98.9% | 98.7% | 98.4% | 98.3% | 100.0% | 99.5% | 91.7% | 1137 |
+| whoisfreaks | cctld | 172 | 100.0% | 0.0% | 97.9% | 98.0% | 98.1% | 97.1% | 100.0% | 100.0% | 84.6% | 1146 |
+| whoisfreaks | legacy_gtld | 82 | 100.0% | 0.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 97.6% | 100.0% | 1168 |
 | whoisfreaks | new_gtld | 103 | 99.0% | 1.0% | 99.0% | 99.0% | 99.0% | 100.0% | 100.0% | 100.0% | 100.0% | 1106 |
 | whoisfreaks | sld | 45 | 97.8% | 0.0% | 100.0% | 97.3% | 95.2% | 93.3% | 100.0% | 100.0% | 82.9% | 1089 |
 | whoisfreaks | no free official source | 55 | 92.7% | 2.0% | 29.1% | 40.0% | 92.7% |  |  |  |  | 1002 |
@@ -41,7 +41,7 @@ Aggregate scores only. "Has" columns are completeness (field filled in, where th
 | ip2whois | new_gtld | 103 | 96.1% |  | 96.0% | 96.1% | 95.2% | 100.0% | 100.0% | 100.0% | 66.3% | 1302 |
 | ip2whois | sld | 45 | 71.1% |  | 53.3% | 75.7% | 61.9% | 93.8% | 82.1% | 76.9% | 65.6% | 1717 |
 | ip2whois | no free official source | 55 | 10.9% |  | 9.1% | 10.9% | 9.1% |  |  |  |  | 1760 |
-| whoisfreaks | common domains | 65 | 100.0% | 0.0% | 91.8% | 100.0% | 100.0% | 98.2% | 100.0% | 100.0% | 92.2% | 1117 |
+| whoisfreaks | common domains | 65 | 100.0% | 0.0% | 100.0% | 100.0% | 100.0% | 98.4% | 100.0% | 100.0% | 95.3% | 1117 |
 | whoisxml | common domains | 65 | 98.5% |  | 98.4% | 98.3% | 98.4% | 100.0% | 100.0% | 100.0% | 96.8% | 433 |
 | whoisjson | common domains | 65 | 95.4% |  | 95.1% | 96.7% | 96.7% | 100.0% | 100.0% | 100.0% | 90.3% | 996 |
 | ip2whois | common domains | 65 | 92.3% |  | 85.2% | 95.0% | 91.8% | 100.0% | 98.2% | 92.9% | 55.9% | 1424 |

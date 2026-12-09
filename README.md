@@ -16,7 +16,7 @@ For every domain, each API's answer is compared with the registry's answer, fetc
 
 The summary shows completeness next to accuracy, so an API that returns few fields cannot look accurate by leaving them out. A "common domains" row scores every API on only the domains all of them ran.
 
-Results are split by group (legacy gTLDs, new gTLDs, ccTLDs, second-level domains like `co.uk`) and by TLD: in the coverage test where a TLD has 10 or more domains, in the head-to-head for every TLD (one domain each). Domains with no free official source (no RDAP and no port-43 WHOIS) get their own row: there, only answer rate and completeness can be measured.
+Results are split by group (legacy gTLDs, new gTLDs, ccTLDs, second-level domains like `co.uk`) and by TLD: in the coverage test where a TLD has 10 or more domains, in the head-to-head for every TLD (one domain each). Domains with no free official source (IANA lists neither an RDAP service nor a port-43 WHOIS server) get their own row: there, only answer rate and completeness can be measured.
 
 ## Two tests
 

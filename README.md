@@ -31,7 +31,7 @@ The head-to-head test is limited to 500 TLDs because it uses free accounts only.
 
 | API | Setting used | Notes |
 |---|---|---|
-| WhoisFreaks | live; HTTP 210 (cached fallback) reported separately | free accounts and free rate in the head-to-head test; 15 TLDs not run when the free credits ran out |
+| WhoisFreaks | live; HTTP 210 (cached fallback) reported separately | free plan at the free rate in the head-to-head test; 15 TLDs not run when its free credits ran out |
 | WhoisXML API | default (may serve cached data up to 168 hours) | one-time free credits shared across products |
 | WhoisJSON | default (3-hour cache) | about 100 requests in a new account's first 48 hours |
 | IP2WHOIS | default | free plan of [IP2Location.io](https://www.ip2location.io), 500 lookups a month |

@@ -147,7 +147,7 @@ def write_report(root: Path, part: str) -> None:
         var = "WHOISFREAKS_FREE_KEY" if name == "whoisfreaks" and part == "B" else (
             "WHOISFREAKS_KEY" if name == "whoisfreaks" else ENV_KEYS.get(name, ""))
         meta["providers"][name] = {"n": sum(s.ran for s in scores), "setting": p.setting,
-                                   "accounts": len(_keys(env_vals, var)) if var else None,
+                                   "accounts_available": len(_keys(env_vals, var)) if var else None,  # keys in .env, not all used
                                    "not_run": sum(not s.ran for s in scores), "rpm": rpm,
                                    "cap": p.max_domains,
                                    "window": [ts[0], ts[-1]] if ts else None}

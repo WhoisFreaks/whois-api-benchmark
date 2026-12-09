@@ -42,4 +42,4 @@ def test_meta_lists_accounts_per_api_without_keys(tmp_path):
     (tmp_path / ".env").write_text("WHOXY_KEY=secret-1,secret-2\nWHOXY_KEY_3=secret-3\n")
     write_report(tmp_path, "B")
     text = (tmp_path / "results/head-to-head-meta.json").read_text()
-    assert json.loads(text)["providers"]["whoxy"]["accounts"] == 3 and "secret" not in text
+    assert json.loads(text)["providers"]["whoxy"]["accounts_available"] == 3 and "secret" not in text

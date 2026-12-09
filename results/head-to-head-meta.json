@@ -1,6 +1,6 @@
 {
   "domains": 500,
-  "generated_at": "2026-12-09T07:09:02+00:00",
+  "generated_at": "2026-12-09T08:17:48+00:00",
   "providers": {
     "ip2whois": {
       "cap": null,
@@ -101,8 +101,8 @@
     "port43:ok": 121,
     "rdap+registrar:ok": 143,
     "rdap:error": 5,
-    "rdap:no_answer": 1,
-    "rdap:ok": 139
+    "rdap:no_answer": 2,
+    "rdap:ok": 138
   },
   "truth_window": [
     "2026-12-08T17:52:53+00:00",

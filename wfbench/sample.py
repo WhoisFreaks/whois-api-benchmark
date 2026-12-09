@@ -112,6 +112,29 @@ def subset(rows: list[SampleRow], n: int = 500, seed: int = SEED) -> list[Sample
     return sorted(chosen, key=lambda r: (r.group, r.suffix, r.domain))
 
 
+def per_tld(rows: list[SampleRow], answered: set[str], n: int = 500, seed: int = SEED) -> list[SampleRow]:
+    """Head-to-head list: one domain per TLD. Every ccTLD and legacy gTLD, then new gTLDs (seeded) up to n.
+    No second-level suffixes, so the list is n TLDs. Inside a TLD, a domain the registry answered comes first,
+    so the row can be scored for accuracy; ties are broken by the seed."""
+    rnd = random.Random(seed)
+    by_tld: dict[str, list[SampleRow]] = defaultdict(list)
+    for r in rows:
+        if r.group != "sld":
+            by_tld[r.suffix].append(r)
+
+    def pick(sfx: str) -> SampleRow:
+        cands = sorted(by_tld[sfx], key=lambda r: r.domain)
+        rnd.shuffle(cands)
+        return next((r for r in cands if r.domain in answered), cands[0])
+
+    fixed = sorted(s for s, v in by_tld.items() if v[0].group in ("cctld", "legacy_gtld"))
+    new = sorted(s for s, v in by_tld.items() if v[0].group == "new_gtld")
+    rnd.shuffle(new)
+    new.sort(key=lambda s: not any(r.domain in answered for r in by_tld[s]))  # stable: answered TLDs first
+    chosen = [pick(s) for s in fixed + new[: max(0, n - len(fixed))]]
+    return sorted(chosen, key=lambda r: (r.group, r.suffix, r.domain))
+
+
 def replace_invalid(rows: list[SampleRow], tranco_rows: Iterable[str], seed: int = SEED
                     ) -> tuple[list[SampleRow], list[tuple[SampleRow, SampleRow]]]:
     """Swap rows that are not registered domains for the next Tranco candidate in build()'s seeded order,

@@ -123,9 +123,18 @@ async def run_provider(provider, domains: list[str], out: Path, client: httpx.As
     async def worker():
         while todo and not stop:
             d = todo.pop()
+            key = getattr(provider, "key", None)
             try:
                 rec = await provider.lookup(client, d, run_id=run_id)
-            except (QuotaExhausted, AuthError) as e:
+            except QuotaExhausted:
+                if hasattr(provider, "rotate") and provider.rotate(key):
+                    todo.append(d)  # retry this domain on the next account
+                    continue
+                if not stop:
+                    stop.append("quota exhausted")
+                write(Record.empty(d, provider.name, status="not_run", error=stop[-1]))
+                continue
+            except AuthError as e:
                 if not stop and isinstance(e, AuthError):
                     print(f"{provider.name}: API key rejected, provider stopped", flush=True)
                 stop.append("auth" if isinstance(e, AuthError) else "quota exhausted")

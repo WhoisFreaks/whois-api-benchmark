@@ -108,3 +108,48 @@ def test_spread_takes_evenly_spaced_items():
     picked = runner.spread(items, 4)
     assert len(picked) == 4 and any(p.startswith("a") for p in picked) and any(p.startswith("b") for p in picked)
     assert runner.spread(items, None) == items and runner.spread(items, 500) == items
+
+
+# --- several free accounts per provider: move to the next key when one runs out -------------------------
+
+from wfbench.providers.base import BaseProvider  # noqa: E402
+
+
+class KeyedFake(BaseProvider):
+    """Each key allows `per_key` lookups, then the vendor says the quota is used up."""
+    name = "fake"
+
+    def __init__(self, keys, per_key):
+        super().__init__(keys=keys)
+        self.per_key, self.used = per_key, {}
+
+    async def lookup(self, client, domain, run_id="adhoc"):
+        k = self.key
+        self.used[k] = self.used.get(k, 0) + 1
+        if self.used[k] > self.per_key:
+            raise QuotaExhausted("fake")
+        return Record(domain=domain, source="fake", status="ok", registrar="r")
+
+
+async def test_quota_moves_to_next_key(tmp_path):
+    out = tmp_path / "r.jsonl"
+    async with httpx.AsyncClient() as c:
+        await runner.run_provider(KeyedFake(["k1", "k2", "k3"], per_key=2), [f"d{i}.com" for i in range(7)], out, c, "t")
+    assert [r.status for r in read(out)] == ["ok"] * 6 + ["not_run"]
+
+
+def test_build_reads_numbered_keys():
+    from wfbench.providers import build
+    env = {"WHOISXML_KEY": "a", "WHOISXML_KEY_2": "b", "WHOISXML_KEY_3": "secret-c",
+           "WHOISFREAKS_FREE_KEY": "f", "WHOISFREAKS_FREE_KEY_2": "g", "WHOISJSON_KEY": "j"}
+    by = {p.name: p for p in build("B", env)}
+    assert by["whoisxml"].keys == ["a", "b", "secret-c"] and by["whoisfreaks"].keys == ["f", "g"]
+    assert by["whoisjson"].keys == ["j"] and "secret" not in repr(by["whoisxml"])
+
+
+def test_build_reads_comma_separated_keys():
+    from wfbench.providers import build
+    env = {"WHOISXML_KEY": "a, b,c", "WHOISFREAKS_FREE_KEY": "f,g", "IP2WHOIS_KEY": "i,", "WHOISJSON_KEY": "j"}
+    by = {p.name: p for p in build("B", env)}
+    assert by["whoisxml"].keys == ["a", "b", "c"] and by["whoisfreaks"].keys == ["f", "g"]
+    assert by["ip2whois"].keys == ["i"] and by["whoisjson"].keys == ["j"]

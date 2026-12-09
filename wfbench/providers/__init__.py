@@ -18,14 +18,22 @@ def get(name: str, key: str = "", **kw) -> BaseProvider:
     return _CLASSES[name](key=key, **kw)
 
 
+def _keys(env: Mapping[str, str], var: str) -> list[str]:
+    """VAR (comma-separated keys allowed), then VAR_2, VAR_3, ...: one key per free account, used in order."""
+    numbered = sorted((int(k.rsplit("_", 1)[1]), v) for k, v in env.items()
+                      if k.startswith(var + "_") and k.rsplit("_", 1)[1].isdigit() and v)
+    values = ([env[var]] if env.get(var) else []) + [v for _, v in numbered]
+    return [k.strip() for v in values for k in v.split(",") if k.strip()]  # "k1,k2,k3" works too
+
+
 def build(part: Literal["A", "B"], env: Mapping[str, str]) -> list[BaseProvider]:
     if part == "A":
         key = env.get("WHOISFREAKS_KEY")
         return [get("whoisfreaks", key=key, rpm=int(env.get("WHOISFREAKS_RPM") or 35))] if key else []
     out = []
-    if env.get("WHOISFREAKS_FREE_KEY"):
-        out.append(get("whoisfreaks", key=env["WHOISFREAKS_FREE_KEY"], rpm=10))
+    if keys := _keys(env, "WHOISFREAKS_FREE_KEY"):
+        out.append(get("whoisfreaks", keys=keys, rpm=10))
     for name, var in ENV_KEYS.items():
-        if env.get(var):
-            out.append(get(name, key=env[var]))
+        if keys := _keys(env, var):
+            out.append(get(name, keys=keys))
     return out

@@ -47,15 +47,28 @@ class BaseProvider:
     setting = "default"
     max_domains: int | None = None  # free allowance smaller than the head-to-head list: run a stratified slice
 
-    def __init__(self, key: str = "", rpm: int | None = None, backoff=(2, 4, 8), long_wait: float = 65):
-        self.key = key
+    def __init__(self, key: str = "", rpm: int | None = None, backoff=(2, 4, 8), long_wait: float = 65,
+                 keys: list[str] | None = None):
+        self.keys = list(keys) if keys else [key]  # one free account each; used in order
+        self.key = self.keys[0]
         self.rpm = rpm or self.default_rpm
         self.backoff = tuple(backoff)
         self.long_wait = long_wait
         self._limiter = HostLimiter(60.0 / self.rpm)
 
     def __repr__(self):  # never show the key
-        return f"<{type(self).__name__} rpm={self.rpm}>"
+        return f"<{type(self).__name__} rpm={self.rpm} accounts={len(self.keys)}>"
+
+    def rotate(self, used_up: str) -> bool:
+        """The account behind `used_up` is out of credits: move to the next one. True if a key is left."""
+        if self.key != used_up:  # another worker already moved on
+            return True
+        i = self.keys.index(used_up)
+        if i + 1 < len(self.keys):
+            self.key = self.keys[i + 1]
+            print(f"{self.name}: account {i + 1} used up, moving to account {i + 2} of {len(self.keys)}", flush=True)
+            return True
+        return False
 
     # adapters implement these
     def request(self, domain: str) -> tuple[str, dict, dict]:

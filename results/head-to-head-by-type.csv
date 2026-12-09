@@ -1,6 +1,6 @@
 provider,level,key,n,answer_rate,cached_share,freshness,p50_ms,p95_ms,complete_registrar,complete_created,complete_updated,complete_expires,complete_nameservers,complete_statuses,complete_registrant_country,accurate_registrar,accurate_created,accurate_nameservers
-whoisfreaks,all,all,402,0.995,0.0025,0.886,1137,6529,0.9382,0.9865,0.9712,0.9856,0.9844,0.9223,0.8201,0.9461,1.0,0.9894
-whoisfreaks,group,cctld,172,1.0,0.0,0.8333,1146,6507,0.965,0.98,0.9531,0.9699,0.981,0.9079,0.8525,0.9275,1.0,0.9871
+whoisfreaks,all,all,402,0.995,0.0025,0.886,1137,6529,0.9382,0.9865,0.9712,0.9856,0.9844,0.9223,0.8201,0.9461,1.0,0.9947
+whoisfreaks,group,cctld,172,1.0,0.0,0.8333,1146,6507,0.965,0.98,0.9531,0.9699,0.981,0.9079,0.8525,0.9275,1.0,1.0
 whoisfreaks,group,legacy_gtld,82,1.0,0.0,0.878,1168,3805,0.8049,1.0,1.0,1.0,1.0,0.8902,0.7778,0.9697,1.0,0.9756
 whoisfreaks,group,new_gtld,103,0.9903,0.0098,1.0,1106,6024,0.9901,0.9902,0.9902,0.9901,0.9903,0.9804,0.8191,1.0,1.0,1.0
 whoisfreaks,group,sld,45,0.9778,0.0,0.8293,1089,9050,1.0,0.973,0.9143,1.0,0.9524,0.8919,0.9167,0.8,1.0,1.0

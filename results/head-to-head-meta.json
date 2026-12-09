@@ -1,7 +1,6 @@
 {
   "domains": 500,
-  "generated_at": "2026-12-09T06:25:47+00:00",
-  "part": "B",
+  "generated_at": "2026-12-09T06:45:53+00:00",
   "providers": {
     "ip2whois": {
       "cap": null,
@@ -93,6 +92,7 @@
     "seed": 20261208,
     "tranco_list_id": "648YX"
   },
+  "test": "head-to-head",
   "tool_version": "0.1.0",
   "truth_sources": {
     "none:no_answer": 55,

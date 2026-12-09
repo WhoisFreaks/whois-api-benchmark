@@ -45,7 +45,7 @@ class BaseProvider:
     name = "base"
     default_rpm = 60
     setting = "default"
-    max_domains: int | None = None  # free allowance smaller than Part B: run a stratified slice
+    max_domains: int | None = None  # free allowance smaller than the head-to-head list: run a stratified slice
 
     def __init__(self, key: str = "", rpm: int | None = None, backoff=(2, 4, 8), long_wait: float = 65):
         self.key = key

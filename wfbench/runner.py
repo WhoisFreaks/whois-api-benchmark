@@ -17,7 +17,7 @@ from .schema import Record
 from .truth import fetch
 from .truth.rdap import Bootstrap
 
-LISTS = ("results/domains.csv", "results/subset_b.csv")
+LISTS = ("results/domains.csv", "results/head-to-head-domains.csv")
 HASH_FILE = "results/domains.sha256"
 
 

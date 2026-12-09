@@ -1,4 +1,4 @@
-"""Provider registry: which adapters run in Part A and Part B, with which keys and rates."""
+"""Provider registry: which adapters run in the coverage (A) and head-to-head (B) tests, with which keys and rates."""
 from __future__ import annotations
 
 from typing import Literal, Mapping

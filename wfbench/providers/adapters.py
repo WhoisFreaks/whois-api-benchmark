@@ -165,7 +165,7 @@ class IP2Whois(BaseProvider):
 
 class ViewDNS(BaseProvider):
     """ViewDNS.info WHOIS API v2. The free Sandbox plan has 250 trial queries, so it runs a
-    250-domain stratified slice of Part B. Its error bodies are undocumented beyond the bad-key case."""
+    250-domain stratified slice of the head-to-head list. Its error bodies are undocumented beyond the bad-key case."""
     name, default_rpm, setting = "viewdns", 30, "default (trial plan)"
     max_domains = 250
     _QUOTA_WORDS = ("credit", "quota", "limit", "exceeded", "remaining")

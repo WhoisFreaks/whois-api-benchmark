@@ -15,6 +15,11 @@ from .schema import Record
 from .score import ACCURACY_FIELDS, FIELDS, DomainScore, compare
 
 MIN_TLD_N = 10
+# part letter (internal, also used for data/ file names) -> public test name, heading and domain list
+TESTS = {"A": ("coverage", "Coverage test: WhoisFreaks on the full domain list", "results/domains.csv"),
+         "B": ("head-to-head", "Head-to-head test: WHOIS APIs on the same domains", "results/head-to-head-domains.csv")}
+SUMMARY_COLS = ["Provider", "Scope", "n", "Answer rate", "Cached", "Has registrar", "Has created",
+                "Has nameservers", "Matches registrar", "Matches created", "Matches nameservers", "Fresh", "p50 ms"]
 
 
 @dataclass
@@ -100,14 +105,15 @@ def _csv(path: Path, rows: list[AggRow]) -> None:
 
 
 def write_report(root: Path, part: str) -> None:
-    lst = root / ("results/domains.csv" if part == "A" else "results/subset_b.csv")
+    test_name = TESTS[part][0]
+    lst = root / TESTS[part][2]
     groups = {r.domain: (r.group, r.suffix) for r in sample.read(lst)}
     truth = _read(root / f"data/truth_{part}.jsonl")
     truth = {d: r for d, r in truth.items() if d in groups}  # rows replaced in the sample keep old records
-    out = root / f"results/part_{part}"
+    out = root / "results"
     out.mkdir(parents=True, exist_ok=True)
     all_rows: list[AggRow] = []
-    meta = {"part": part, "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    meta = {"test": test_name, "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "tool_version": __version__, "domains": len(groups),
             "truth_sources": {}, "providers": {}}
     stamps = sorted(r.fetched_at for r in truth.values() if r.fetched_at)
@@ -140,8 +146,8 @@ def write_report(root: Path, part: str) -> None:
                                    "not_run": sum(not s.ran for s in scores), "rpm": rpm,
                                    "cap": p.max_domains,
                                    "window": [ts[0], ts[-1]] if ts else None}
-    _csv(out / "by_tld.csv", [r for r in all_rows if r.level == "tld"])
-    (out / "meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
+    _csv(out / f"{test_name}-by-tld.csv", [r for r in all_rows if r.level == "tld"])
+    (out / f"{test_name}-meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
     def _common(names: list[str], key: str) -> None:
         if len(names) < 2:
             return
@@ -157,22 +163,34 @@ def write_report(root: Path, part: str) -> None:
     _common(full, "common domains")
     if len(full) < len(scored):
         _common(list(scored), "common domains (trial slice)")
-    _csv(out / "by_group.csv", [r for r in all_rows if r.level in ("all", "group", "no_official", "common")])
-    lines = [f"# Part {part} results", "",
+    _csv(out / f"{test_name}-by-type.csv", [r for r in all_rows if r.level in ("all", "group", "no_official", "common")])
+    write_summary(root)
+
+
+def _summary_line(d: dict) -> str:
+    def pct(k):
+        v = d.get(k)
+        return "" if v in (None, "") else f"{float(v) * 100:.1f}%"
+    return (f"| {d['provider']} | {d['key']} | {d['n']} | {pct('answer_rate')} | {pct('cached_share')} | "
+            f"{pct('complete_registrar')} | {pct('complete_created')} | {pct('complete_nameservers')} | "
+            f"{pct('accurate_registrar')} | {pct('accurate_created')} | {pct('accurate_nameservers')} | "
+            f"{pct('freshness')} | {d.get('p50_ms') or ''} |")
+
+
+def write_summary(root: Path) -> None:
+    """One summary.md for both tests, rebuilt from each test's by-type table."""
+    lines = ["# Results", "",
              "Aggregate scores only. \"Has\" columns are completeness (field filled in, where the registry "
              "publishes it). \"Matches\" columns are accuracy against the registry's own answer (RDAP or "
              "port 43) fetched in the same window. \"common domains\" rows use only domains every API ran; "
-             "\"trial slice\" rows add APIs whose free plan covers only part of the list.", "",
-             "| Provider | Scope | n | Answer rate | Cached | Has registrar | Has created | Has nameservers "
-             "| Matches registrar | Matches created | Matches nameservers | Fresh | p50 ms |",
-             "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
-    for r in all_rows:
-        if r.level == "tld":
+             "\"trial slice\" rows add APIs whose free plan covers only part of the list."]
+    for name, heading, _ in TESTS.values():
+        table = root / "results" / f"{name}-by-type.csv"
+        if not table.exists():
             continue
-        acc, com = r.accuracy, r.completeness
-        lines.append(f"| {r.provider} | {r.key} | {r.n} | {_pct(r.answer_rate)} | {_pct(r.cached_share)} | "
-                     f"{_pct(com.get('registrar'))} | {_pct(com.get('created'))} | "
-                     f"{_pct(com.get('nameservers'))} | "
-                     f"{_pct(acc.get('registrar'))} | {_pct(acc.get('created'))} | "
-                     f"{_pct(acc.get('nameservers'))} | {_pct(r.freshness)} | {r.p50_ms or ''} |")
-    (out / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+        with table.open(encoding="utf-8") as f:
+            rows = list(csv.DictReader(f))
+        lines += ["", f"## {heading}", "", "| " + " | ".join(SUMMARY_COLS) + " |",
+                  "|" + "---|" * len(SUMMARY_COLS)]
+        lines += [_summary_line(d) for d in rows]
+    (root / "results" / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")

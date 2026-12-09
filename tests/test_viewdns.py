@@ -74,7 +74,7 @@ def test_common_row_is_not_shrunk_by_the_capped_provider(tmp_path):
     (tmp_path / "results").mkdir()
     (tmp_path / "data").mkdir()
     lines = ["domain,suffix,group,source"] + [f"d{i}.io,io,cctld,tranco" for i in range(12)]
-    (tmp_path / "results/subset_b.csv").write_text("\n".join(lines) + "\n")
+    (tmp_path / "results/head-to-head-domains.csv").write_text("\n".join(lines) + "\n")
     truth = [_rec(f"d{i}.io", "port43") for i in range(12)]
     (tmp_path / "data/truth_B.jsonl").write_text("\n".join(r.to_json() for r in truth) + "\n")
     for name in ("whoxy", "ip2whois"):
@@ -83,10 +83,10 @@ def test_common_row_is_not_shrunk_by_the_capped_provider(tmp_path):
     v = [_rec(f"d{i}.io", "viewdns") for i in range(6)]
     (tmp_path / "data/results_B_viewdns.jsonl").write_text("\n".join(r.to_json() for r in v) + "\n")
     write_report(tmp_path, "B")
-    rows = (tmp_path / "results/part_B/by_group.csv").read_text().splitlines()
+    rows = (tmp_path / "results/head-to-head-by-type.csv").read_text().splitlines()
     full = [r for r in rows if ",common,common domains," in r]
     sliced = [r for r in rows if ",common,common domains (trial slice)," in r]
     assert len(full) == 2 and all(",12," in r for r in full)  # whoxy + ip2whois on all 12
     assert len(sliced) == 3 and all(",6," in r for r in sliced)  # everyone on viewdns's 6
-    meta = json.loads((tmp_path / "results/part_B/meta.json").read_text())
+    meta = json.loads((tmp_path / "results/head-to-head-meta.json").read_text())
     assert meta["providers"]["viewdns"]["cap"] == 250

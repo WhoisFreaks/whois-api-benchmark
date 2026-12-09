@@ -22,12 +22,12 @@ def repo(tmp_path):
     git(tmp_path, "config", "user.name", "t")
     (tmp_path / "results").mkdir()
     (tmp_path / "results/domains.csv").write_text("domain,suffix,group,source\na.com,com,legacy_gtld,tranco\n")
-    (tmp_path / "results/subset_b.csv").write_text("domain,suffix,group,source\na.com,com,legacy_gtld,tranco\n")
+    (tmp_path / "results/head-to-head-domains.csv").write_text("domain,suffix,group,source\na.com,com,legacy_gtld,tranco\n")
     return tmp_path
 
 
 def test_run_refuses_without_frozen_hash(repo, capsys):
-    assert main(["run", "--part", "B"], root=repo) == 2
+    assert main(["run", "--test", "head-to-head"], root=repo) == 2
     assert "domain list not frozen" in capsys.readouterr().err
 
 

@@ -10,7 +10,7 @@ def test_outputs_have_no_domain_names(tmp_path):
     (tmp_path / "results").mkdir()
     (tmp_path / "data").mkdir()
     rows = ["domain,suffix,group,source"] + [f"site{i}.io,io,cctld,tranco" for i in range(12)]
-    (tmp_path / "results/subset_b.csv").write_text("\n".join(rows) + "\n")
+    (tmp_path / "results/head-to-head-domains.csv").write_text("\n".join(rows) + "\n")
     t = [Record(domain=f"site{i}.io", source="port43", status="ok", registrar="r", created=date(2020, 1, 1))
          for i in range(12)]
     g = [Record(domain=f"site{i}.io", source="whoxy", status="ok", registrar="r", created=date(2020, 1, 1),
@@ -18,12 +18,16 @@ def test_outputs_have_no_domain_names(tmp_path):
     (tmp_path / "data/truth_B.jsonl").write_text("\n".join(r.to_json() for r in t) + "\n")
     (tmp_path / "data/results_B_whoxy.jsonl").write_text("\n".join(r.to_json() for r in g) + "\n")
     write_report(tmp_path, "B")
-    out = tmp_path / "results/part_B"
+    out = tmp_path / "results"
     names = {p.name for p in out.iterdir()}
-    assert {"summary.md", "by_group.csv", "by_tld.csv", "meta.json"} <= names
+    assert {"summary.md", "head-to-head-by-type.csv", "head-to-head-by-tld.csv", "head-to-head-meta.json"} <= names
+    assert not any(p.is_dir() for p in out.iterdir())  # one flat folder, no per-test subfolders
     for f in out.iterdir():
+        if f.name == "head-to-head-domains.csv":
+            continue
         text = f.read_text()
         assert "site1.io" not in text and "site11" not in text
-    meta = json.loads((out / "meta.json").read_text())
+    meta = json.loads((out / "head-to-head-meta.json").read_text())
     assert meta["providers"]["whoxy"]["n"] == 12
-    assert "—" not in (out / "summary.md").read_text()
+    summary = (out / "summary.md").read_text()
+    assert "—" not in summary and "Part B" not in summary and "Head-to-head test" in summary

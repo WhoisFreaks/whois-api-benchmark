@@ -17,8 +17,11 @@ from .tlds import idn_cctlds
 from .truth.rdap import BOOTSTRAP_URL, Bootstrap
 
 
+TEST_PARTS = {"coverage": "A", "head-to-head": "B"}
+
+
 def _rows(root: Path, part: str):
-    return sample.read(root / ("results/domains.csv" if part == "A" else "results/subset_b.csv"))
+    return sample.read(root / ("results/domains.csv" if part == "A" else "results/head-to-head-domains.csv"))
 
 
 def _domains(root: Path, part: str, limit: int | None, cap: int | None = None) -> list[str]:
@@ -45,9 +48,9 @@ def cmd_sample(a, root: Path) -> int:
         rows = runner.spread(rows, a.limit)
     sample.write(rows, root / "results/domains.csv")
     sub = sample.subset(rows, n=min(500, len(rows)))
-    sample.write(sub, root / "results/subset_b.csv")
+    sample.write(sub, root / "results/head-to-head-domains.csv")
     meta = {"tranco_list_id": a.tranco_id, "seed": sample.SEED, "crtsh_tlds": len(want),
-            "groups_part_a": sample.group_counts(rows), "groups_part_b": sample.group_counts(sub),
+            "groups_coverage": sample.group_counts(rows), "groups_head_to_head": sample.group_counts(sub),
             "built_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "domains": len(rows)}
     (root / "results/sample_meta.json").write_text(json.dumps(meta, indent=2) + "\n")
     print(runner.freeze_lists(root), end="")
@@ -122,14 +125,16 @@ def main(argv=None, root: Path | None = None) -> int:
     ri.add_argument("--tranco-id", required=True)
     for name in ("truth", "run"):
         p = sub.add_parser(name)
-        p.add_argument("--part", choices=["A", "B"], required=True)
+        p.add_argument("--test", choices=list(TEST_PARTS), required=True)
         p.add_argument("--limit", type=int)
         if name == "run":
             p.add_argument("--provider")
     r = sub.add_parser("report")
-    r.add_argument("--part", choices=["A", "B"], required=True)
+    r.add_argument("--test", choices=list(TEST_PARTS), required=True)
     sub.add_parser("purge")
     a = ap.parse_args(argv)
+    if getattr(a, "test", None):
+        a.part = TEST_PARTS[a.test]  # data/ files and run ids keep the internal letter
     try:
         if a.cmd == "sample":
             return cmd_sample(a, root)

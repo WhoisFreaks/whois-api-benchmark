@@ -105,13 +105,13 @@ def test_purge_also_removes_parsed_data(tmp_path):
 def test_fetched_at_window_in_meta(tmp_path):
     (tmp_path / "results").mkdir()
     (tmp_path / "data").mkdir()
-    (tmp_path / "results/subset_b.csv").write_text("domain,suffix,group,source\na.io,io,cctld,tranco\n")
+    (tmp_path / "results/head-to-head-domains.csv").write_text("domain,suffix,group,source\na.io,io,cctld,tranco\n")
     t = Record(domain="a.io", source="port43", status="ok", registrar="r", fetched_at="2026-12-09T01:00:00+00:00")
     g = Record(domain="a.io", source="whoxy", status="ok", registrar="r", fetched_at="2026-12-09T05:00:00+00:00")
     (tmp_path / "data/truth_B.jsonl").write_text(t.to_json() + "\n")
     (tmp_path / "data/results_B_whoxy.jsonl").write_text(g.to_json() + "\n")
     write_report(tmp_path, "B")
-    meta = json.loads((tmp_path / "results/part_B/meta.json").read_text())
+    meta = json.loads((tmp_path / "results/head-to-head-meta.json").read_text())
     assert meta["truth_window"] == ["2026-12-09T01:00:00+00:00", "2026-12-09T01:00:00+00:00"]
     assert meta["providers"]["whoxy"]["window"][0] == "2026-12-09T05:00:00+00:00"
     assert meta["providers"]["whoxy"]["rpm"] == 60

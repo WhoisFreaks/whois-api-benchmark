@@ -1,7 +1,6 @@
 {
   "domains": 12000,
-  "generated_at": "2026-12-09T06:25:46+00:00",
-  "part": "A",
+  "generated_at": "2026-12-09T06:45:52+00:00",
   "providers": {
     "whoisfreaks": {
       "cap": null,
@@ -11,7 +10,7 @@
       "setting": "live (HTTP 210 = cached fallback)",
       "window": [
         "2026-12-08T17:55:43+00:00",
-        "2026-12-09T06:25:36+00:00"
+        "2026-12-09T06:42:15+00:00"
       ]
     }
   },
@@ -60,6 +59,7 @@
     "seed": 20261208,
     "tranco_list_id": "648YX"
   },
+  "test": "coverage",
   "tool_version": "0.1.0",
   "truth_sources": {
     "none:no_answer": 1129,

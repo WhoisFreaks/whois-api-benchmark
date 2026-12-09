@@ -18,20 +18,20 @@ The summary shows completeness next to accuracy, so an API that returns few fiel
 
 Results are split by group (legacy gTLDs, new gTLDs, ccTLDs, second-level domains like `co.uk`) and by TLD where a TLD has 10 or more domains. Domains with no free official source (no RDAP and no port-43 WHOIS) get their own row: there, only answer rate and completeness can be measured.
 
-## Two parts
+## Two tests
 
-| Part | Domains | What runs |
+| Test | Domains | What runs |
 |---|---|---|
-| A, coverage | about 12,000 | WhoisFreaks against the registries |
-| B, head-to-head | 500, a stratified subset of Part A | Every tested API on its free tier, at its default setting |
+| Coverage | 12,000 | WhoisFreaks against the registries |
+| Head-to-head | 500, a stratified subset of the coverage list | Every tested API on its free tier, at its default setting |
 
-Part B is limited to 500 domains because the test uses free tiers only.
+The head-to-head test is limited to 500 domains because it uses free tiers only.
 
 ## APIs tested
 
 | API | Setting used | Notes |
 |---|---|---|
-| WhoisFreaks | live; HTTP 210 (cached fallback) reported separately | free-tier key and rate in Part B |
+| WhoisFreaks | live; HTTP 210 (cached fallback) reported separately | free-tier key and rate in the head-to-head test |
 | WhoisXML API | default (may serve cached data up to 168 hours) | one-time 500 free credits |
 | WhoisJSON | default (3-hour cache) | |
 | IP2WHOIS | default | free plan of [IP2Location.io](https://www.ip2location.io), 500 lookups a month |
@@ -47,8 +47,12 @@ Part B is limited to 500 domains because the test uses free tiers only.
 
 ## What is published
 
-- `results/domains.csv` and `results/subset_b.csv`: the domain lists (domain names only), with `results/domains.sha256` committed before any lookup ran.
-- `results/part_A/` and `results/part_B/`: aggregate tables (`summary.md`, `by_group.csv`, `by_tld.csv`) and `meta.json` with dates, settings and sample sizes.
+Everything is in one folder, `results/`:
+
+- `summary.md`: both tests' aggregate tables.
+- `domains.csv` (coverage) and `head-to-head-domains.csv`: the domain lists (domain names only), with `domains.sha256` committed before any lookup ran.
+- `coverage-by-type.csv`, `coverage-by-tld.csv`, `head-to-head-by-type.csv`, `head-to-head-by-tld.csv`: scores by domain type and by TLD.
+- `coverage-meta.json`, `head-to-head-meta.json`: dates, settings and sample sizes; `sample_meta.json`: how the lists were drawn.
 
 Per-domain API responses are **not** published: vendor terms do not allow redistributing their data, and WHOIS records can contain personal data. Raw responses are kept outside this repository and deleted after 30 days.
 
@@ -59,9 +63,9 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"
 cp .env.example .env   # add your own API keys
 .venv/bin/python -m wfbench sample --tranco-id <TRANCO_LIST_ID>
 git add results && git commit -m "freeze domain list"
-.venv/bin/python -m wfbench truth --part B
-.venv/bin/python -m wfbench run --part B
-.venv/bin/python -m wfbench report --part B
+.venv/bin/python -m wfbench truth --test head-to-head
+.venv/bin/python -m wfbench run --test head-to-head
+.venv/bin/python -m wfbench report --test head-to-head   # or --test coverage
 .venv/bin/python -m wfbench purge   # delete raw responses older than 30 days
 ```
 

@@ -5,18 +5,19 @@
 - Sources are public only: the [Tranco](https://tranco-list.eu/) top-sites list (the list ID is recorded in `results/sample_meta.json`) and public Certificate Transparency logs via [crt.sh](https://crt.sh/) for country codes that Tranco does not cover.
 - Domains are reduced to their registrable name with the Public Suffix List and grouped as legacy gTLD (com, net, org, info, biz), new gTLD, ccTLD (two-letter and IDN country codes) or second-level domain (for example `co.uk`, `com.au`).
 - Quotas: 2,000 legacy gTLD, 2,500 new gTLD (at most 10 per TLD), 6,000 ccTLD (at most 30 per TLD), 1,500 second-level (at most 30 per suffix). Selection uses a fixed random seed.
-- Rows that are hostnames rather than registered domains, such as `www.gt` ("www" directly under a public suffix), are not sampled. Four such rows in the first frozen list (`www.gt`, `www.mo`, `www.th`, `www.va`) were replaced on 9 December 2026 with `python -m wfbench replace-invalid`, which takes the next Tranco candidate in the sampler's seeded order from the same suffix. The swaps are recorded in `results/sample_meta.json`; no other row and no Part B row changed.
-- Part B is a 500-domain subset with the same group shares as Part A; inside each group, suffixes are taken round-robin so as many TLDs as possible appear. Group counts for both parts are in `results/sample_meta.json`.
+- Rows that are hostnames rather than registered domains, such as `www.gt` ("www" directly under a public suffix), are not sampled. Four such rows in the first frozen list (`www.gt`, `www.mo`, `www.th`, `www.va`) were replaced on 9 December 2026 with `python -m wfbench replace-invalid`, which takes the next Tranco candidate in the sampler's seeded order from the same suffix. The swaps are recorded in `results/sample_meta.json`; no other row and no head-to-head row changed.
+- The head-to-head list is a 500-domain subset with the same group shares as the coverage list; inside each group, suffixes are taken round-robin so as many TLDs as possible appear. Group counts for both parts are in `results/sample_meta.json`.
 - This version does not sample recently registered domains as a separate group; freshness is measured on the sample as drawn.
 - The SHA-256 of both lists is committed before any lookup. The tool refuses to run lookups if the lists changed or were not committed.
 
 ## Registry answer (ground truth)
 
 - RDAP from the registry when IANA's bootstrap file lists one; otherwise the registry's port-43 WHOIS server named by IANA.
-- For thin registries such as .com and .net, Part B also follows the registry's RDAP link to the registrar to read registrant country and organization, as ICANN Lookup does.
+- For thin registries such as .com and .net, the head-to-head test also follows the registry's RDAP link to the registrar to read registrant country and organization, as ICANN Lookup does.
 - Each registry server is queried at most once every 3 seconds.
 - Where neither RDAP nor port 43 exists, the domain goes into the "no free official source" row.
-- Domains whose registry lookup failed are left out of the scores and counted in `meta.json`.
+- Domains whose registry lookup failed are left out of the scores and counted in each test's `meta.json`.
+- Registry quirks handled when reading answers: .dk port 43 lists nameservers as "Hostname" lines under a "Nameservers" heading and uses "DNS" for the domain itself; .uz RDAP pads nameserver lists with a `not.defined` placeholder, which is dropped for every source. Stored answers were re-read with these fixes on 9 December 2026. Failed lookups were retried; WhoisFreaks lookups that errored were retried once on 9 December 2026.
 
 ## Scoring
 

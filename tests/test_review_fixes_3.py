@@ -89,7 +89,7 @@ def test_summary_has_completeness_and_common_row(tmp_path):
     (tmp_path / "results").mkdir()
     (tmp_path / "data").mkdir()
     lines = ["domain,suffix,group,source"] + [f"d{i}.io,io,cctld,tranco" for i in range(12)]
-    (tmp_path / "results/subset_b.csv").write_text("\n".join(lines) + "\n")
+    (tmp_path / "results/head-to-head-domains.csv").write_text("\n".join(lines) + "\n")
     truth = [_rec(f"d{i}.io", "port43") for i in range(12)]
     (tmp_path / "data/truth_B.jsonl").write_text("\n".join(r.to_json() for r in truth) + "\n")
     a = [_rec(f"d{i}.io", "whoxy") for i in range(12)]
@@ -98,8 +98,8 @@ def test_summary_has_completeness_and_common_row(tmp_path):
     (tmp_path / "data/results_B_whoxy.jsonl").write_text("\n".join(r.to_json() for r in a) + "\n")
     (tmp_path / "data/results_B_ip2whois.jsonl").write_text("\n".join(r.to_json() for r in b) + "\n")
     write_report(tmp_path, "B")
-    text = (tmp_path / "results/part_B/summary.md").read_text()
+    text = (tmp_path / "results/summary.md").read_text()
     assert "Has registrar" in text and "common domains" in text
-    rows = list(Path(tmp_path / "results/part_B/by_group.csv").read_text().splitlines())
+    rows = list(Path(tmp_path / "results/head-to-head-by-type.csv").read_text().splitlines())
     common = [r for r in rows if ",common," in r]
     assert len(common) == 2 and all(",8," in r for r in common)

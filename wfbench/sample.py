@@ -115,7 +115,7 @@ def subset(rows: list[SampleRow], n: int = 500, seed: int = SEED) -> list[Sample
 def replace_invalid(rows: list[SampleRow], tranco_rows: Iterable[str], seed: int = SEED
                     ) -> tuple[list[SampleRow], list[tuple[SampleRow, SampleRow]]]:
     """Swap rows that are not registered domains for the next Tranco candidate in build()'s seeded order,
-    same suffix first, else same group under the suffix cap. Every other row, and the Part B subset, stay."""
+    same suffix first, else same group under the suffix cap. Every other row, and the head-to-head list, stay."""
     rnd = random.Random(seed)
     pool = _candidates(tranco_rows, "tranco")
     rnd.shuffle(pool)  # build() shuffles the Tranco pool first, so this order matches it

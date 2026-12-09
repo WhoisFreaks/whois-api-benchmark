@@ -68,6 +68,9 @@ def _items(values) -> list:
         return []
 
 
+_NS_PLACEHOLDERS = {"not.defined", "not.set", "none", "n/a", "na"}
+
+
 def nameservers(values: Iterable[str] | str | None) -> frozenset[str]:
     out = set()
     for v in _items(values):
@@ -75,7 +78,7 @@ def nameservers(values: Iterable[str] | str | None) -> frozenset[str]:
         if not parts:
             continue
         host = parts[0].strip(".").lower()
-        if not host or _IP.match(host):
+        if not host or _IP.match(host) or host in _NS_PLACEHOLDERS:
             continue
         try:
             out.add(to_alabel(host))

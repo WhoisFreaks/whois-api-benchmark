@@ -49,6 +49,6 @@ def test_report_scores_only_domains_in_the_sample(tmp_path):
            Record(domain="www.gt", source="whoisfreaks", status="no_answer", fetched_at=ts)]
     (tmp_path / "data/results_A_whoisfreaks.jsonl").write_text("".join(r.to_json() + "\n" for r in got))
     write_report(tmp_path, "A")
-    meta = json.loads((tmp_path / "results/part_A/meta.json").read_text())
+    meta = json.loads((tmp_path / "results/coverage-meta.json").read_text())
     assert meta["truth_sources"] == {"none:no_answer": 1}
     assert meta["providers"]["whoisfreaks"]["n"] == 1

@@ -69,7 +69,7 @@ def test_report_records_part_a_rate_used(tmp_path, monkeypatch):
     (tmp_path / "data/results_A_whoisfreaks.jsonl").write_text(got.to_json() + "\n")
     (tmp_path / ".env").write_text("WHOISFREAKS_RPM=80\n")
     write_report(tmp_path, "A")
-    meta = json.loads((tmp_path / "results/part_A/meta.json").read_text())
+    meta = json.loads((tmp_path / "results/coverage-meta.json").read_text())
     assert meta["providers"]["whoisfreaks"]["rpm"] == 80
 
 

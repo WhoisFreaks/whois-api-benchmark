@@ -34,16 +34,23 @@ def parse_iana_referral(text: str) -> str | None:
     return None
 
 
+_HEADING = re.compile(r"^\s*([A-Za-z][A-Za-z ]{0,40})\s*$")
+
+
 def _pairs(text: str):
-    block = None
+    block = heading = None
     for raw in text.splitlines():
         line = raw.rstrip()
         if not line.strip() or line.lstrip().startswith(("%", "#", ">>>", "*")):
             block = None
+            if not line.strip():
+                heading = None
             continue
         m = _KEY.match(line)
         if m:
             key, value = m.group(1).strip().casefold(), m.group(2)
+            if key == "hostname" and heading in ("nameservers", "name servers"):
+                key = "nameservers"  # .dk: "Nameservers" heading, then "Hostname:" lines
             if value:
                 yield key, value
                 block = None
@@ -51,6 +58,9 @@ def _pairs(text: str):
                 block = key
         elif block:
             yield block, line.strip()
+        else:
+            h = _HEADING.match(line)
+            heading = h.group(1).strip().casefold() if h else None
 
 
 def parse(domain: str, text: str) -> Record:
@@ -78,7 +88,8 @@ def parse(domain: str, text: str) -> Record:
         created=n.parse_date(first("created")),
         updated=n.parse_date(first("updated")),
         expires=n.parse_date(first("expires")),
-        nameservers=n.nameservers(found.get("nameservers")),
+        nameservers=n.nameservers(v for v in found.get("nameservers", [])
+                                  if v.strip().strip(".").casefold() != domain.casefold()),
         statuses=n.statuses(found.get("statuses")),
         registrant_country=n.country(first("registrant_country")),
         registrant_org_present=(org is not None and "redacted" not in org.casefold()) if org else None,

@@ -23,17 +23,17 @@ Results are split by group (legacy gTLDs, new gTLDs, ccTLDs, second-level domain
 | Test | Domains | What runs |
 |---|---|---|
 | Coverage | 12,000 | WhoisFreaks against the registries |
-| Head-to-head | 500, a stratified subset of the coverage list | Every tested API on its free tier, at its default setting |
+| Head-to-head | 500 TLDs, one domain each: every ccTLD, the 5 legacy gTLDs and 242 new gTLDs | Every tested API on free accounts, at its default setting |
 
-The head-to-head test is limited to 500 domains because it uses free tiers only.
+The head-to-head test is limited to 500 TLDs because it uses free accounts only. Where one free account did not cover 500 lookups, an API ran on several free accounts in turn.
 
 ## APIs tested
 
 | API | Setting used | Notes |
 |---|---|---|
-| WhoisFreaks | live; HTTP 210 (cached fallback) reported separately | free-tier key and rate in the head-to-head test |
-| WhoisXML API | default (may serve cached data up to 168 hours) | one-time 500 free credits |
-| WhoisJSON | default (3-hour cache) | |
+| WhoisFreaks | live; HTTP 210 (cached fallback) reported separately | free accounts and free rate in the head-to-head test; 15 TLDs not run when the free credits ran out |
+| WhoisXML API | default (may serve cached data up to 168 hours) | one-time free credits shared across products |
+| WhoisJSON | default (3-hour cache) | about 100 requests in a new account's first 48 hours |
 | IP2WHOIS | default | free plan of [IP2Location.io](https://www.ip2location.io), 500 lookups a month |
 
 ## Not tested

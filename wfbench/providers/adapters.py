@@ -7,6 +7,13 @@ from ..truth.rdap import iana_id
 from .base import BaseProvider, _dict
 
 
+def _first(x):
+    """Some answers repeat a value as a list (WhoisJSON on .mk, .sn): use the first non-empty entry."""
+    if isinstance(x, list):
+        return next((v for v in x if v), None)
+    return x
+
+
 def _org_present(value) -> bool | None:
     if value is None:
         return None
@@ -103,15 +110,16 @@ class WhoisJSON(BaseProvider):
             return Record.empty(domain, self.name)
         owner = _dict(d.get("contacts")).get("owner")
         owner = _dict(owner[0]) if isinstance(owner, list) and owner else _dict(owner)
+        reg = _dict(d.get("registrar"))
         return _ok(Record(
             domain=domain, source=self.name, status="ok",
-            registrar=n.registrar(_dict(d.get("registrar")).get("name")),
-            registrar_iana=iana_id(_dict(d.get("registrar")).get("id")),
+            registrar=n.registrar(_first(reg.get("name"))),
+            registrar_iana=iana_id(_first(reg.get("id"))),
             created=n.parse_date(d.get("created")), updated=n.parse_date(d.get("changed")),
             expires=n.parse_date(d.get("expires")),
             nameservers=n.nameservers(d.get("nameserver")), statuses=n.statuses(d.get("status")),
-            registrant_country=n.country(owner.get("country")),
-            registrant_org_present=_org_present(owner.get("organization")) if owner else None))
+            registrant_country=n.country(_first(owner.get("country"))),
+            registrant_org_present=_org_present(_first(owner.get("organization"))) if owner else None))
 
 
 class Whoxy(BaseProvider):

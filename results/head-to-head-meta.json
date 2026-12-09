@@ -1,6 +1,6 @@
 {
   "domains": 500,
-  "generated_at": "2026-12-09T08:17:48+00:00",
+  "generated_at": "2026-12-09T10:45:29+00:00",
   "providers": {
     "ip2whois": {
       "cap": null,
@@ -9,41 +9,41 @@
       "rpm": 60,
       "setting": "default",
       "window": [
-        "2026-12-08T17:52:35+00:00",
-        "2026-12-08T18:11:50+00:00"
+        "2026-12-09T09:36:23+00:00",
+        "2026-12-09T09:44:45+00:00"
       ]
     },
     "whoisfreaks": {
       "cap": null,
-      "n": 497,
-      "not_run": 3,
+      "n": 485,
+      "not_run": 15,
       "rpm": 10,
       "setting": "live (HTTP 210 = cached fallback)",
       "window": [
-        "2026-12-08T17:52:35+00:00",
-        "2026-12-08T18:52:25+00:00"
+        "2026-12-09T09:49:12+00:00",
+        "2026-12-09T10:40:04+00:00"
       ]
     },
     "whoisjson": {
       "cap": null,
-      "n": 93,
-      "not_run": 407,
+      "n": 500,
+      "not_run": 0,
       "rpm": 20,
       "setting": "default (3 h cache, no _forceRefresh)",
       "window": [
-        "2026-12-08T17:52:35+00:00",
-        "2026-12-08T18:02:24+00:00"
+        "2026-12-09T09:36:23+00:00",
+        "2026-12-09T10:24:42+00:00"
       ]
     },
     "whoisxml": {
       "cap": null,
-      "n": 81,
-      "not_run": 419,
+      "n": 500,
+      "not_run": 0,
       "rpm": 60,
       "setting": "default (cached up to 168 h, no _hardRefresh)",
       "window": [
-        "2026-12-08T17:52:35+00:00",
-        "2026-12-08T17:57:35+00:00"
+        "2026-12-09T09:36:23+00:00",
+        "2026-12-09T09:44:47+00:00"
       ]
     }
   },
@@ -95,17 +95,15 @@
   "test": "head-to-head",
   "tool_version": "0.1.0",
   "truth_sources": {
-    "none:no_answer": 55,
-    "port43:error": 35,
-    "port43:no_answer": 1,
-    "port43:ok": 121,
-    "rdap+registrar:ok": 143,
-    "rdap:error": 5,
-    "rdap:no_answer": 2,
-    "rdap:ok": 138
+    "none:no_answer": 47,
+    "port43:error": 27,
+    "port43:ok": 103,
+    "rdap+registrar:ok": 179,
+    "rdap:error": 4,
+    "rdap:ok": 140
   },
   "truth_window": [
-    "2026-12-08T17:52:53+00:00",
-    "2026-12-08T18:02:21+00:00"
+    "2026-12-09T09:36:24+00:00",
+    "2026-12-09T10:41:45+00:00"
   ]
 }

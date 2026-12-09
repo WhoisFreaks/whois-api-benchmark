@@ -6,7 +6,7 @@
 - Domains are reduced to their registrable name with the Public Suffix List and grouped as legacy gTLD (com, net, org, info, biz), new gTLD, ccTLD (two-letter and IDN country codes) or second-level domain (for example `co.uk`, `com.au`).
 - Quotas: 2,000 legacy gTLD, 2,500 new gTLD (at most 10 per TLD), 6,000 ccTLD (at most 30 per TLD), 1,500 second-level (at most 30 per suffix). Selection uses a fixed random seed.
 - Rows that are hostnames rather than registered domains, such as `www.gt` ("www" directly under a public suffix), are not sampled. Four such rows in the first frozen list (`www.gt`, `www.mo`, `www.th`, `www.va`) were replaced on 9 December 2026 with `python -m wfbench replace-invalid`, which takes the next Tranco candidate in the sampler's seeded order from the same suffix. The swaps are recorded in `results/sample_meta.json`; no other row and no head-to-head row changed.
-- The head-to-head list is a 500-domain subset with the same group shares as the coverage list; inside each group, suffixes are taken round-robin so as many TLDs as possible appear. Group counts for both parts are in `results/sample_meta.json`.
+- The head-to-head list covers 500 TLDs with one domain each: every ccTLD in the coverage list (253), the 5 legacy gTLDs and 242 new gTLDs drawn with the fixed seed. Second-level suffixes such as co.uk are left out, so each row is a different TLD. Inside each TLD the domain is drawn from the coverage list with the fixed seed, preferring one the registry answered in the coverage test, so the row can be scored. The list is built with `python -m wfbench head-to-head-list`. Until 9 December 2026 the head-to-head list was a 500-domain stratified subset of the coverage list; those results are kept outside the repository and not published.
 - This version does not sample recently registered domains as a separate group; freshness is measured on the sample as drawn.
 - The SHA-256 of both lists is committed before any lookup. The tool refuses to run lookups if the lists changed or were not committed.
 
@@ -17,12 +17,14 @@
 - Each registry server is queried at most once every 3 seconds.
 - Where neither RDAP nor port 43 exists, the domain goes into the "no free official source" row.
 - Domains whose registry lookup failed are left out of the scores and counted in each test's `meta.json`.
+- Some registries (registro.br for state domains under gov.br, and nic.in) answer an RDAP query for a name they do not hold with the record of its parent domain. An RDAP answer whose `ldhName` is a different domain does not count as the registry's record for the name asked about.
 - Registry quirks handled when reading answers: .dk port 43 lists nameservers as "Hostname" lines under a "Nameservers" heading and uses "DNS" for the domain itself; .uz RDAP pads nameserver lists with a `not.defined` placeholder, which is dropped for every source. Stored answers were re-read with these fixes on 9 December 2026. Failed lookups were retried; WhoisFreaks lookups that errored were retried once on 9 December 2026.
 
 ## Scoring
 
 - Values are normalized before comparing: IDN names in ASCII form (IDNA 2008), dates as UTC calendar days, registrar names without punctuation or company suffixes, nameservers as lowercase host sets, status codes as EPP codes (RDAP "active" counts as EPP "ok").
 - Registrar names count as a match when they differ only in form: spacing, accents, legal suffixes (Inc, GmbH, s.r.o.), a trailing URL, generic words (domains, registrar, reg) or one name being the other plus extra words, such as "Tucows Domains" and "Tucows.com", or "REG-ZONER" and "ZONER a.s.". Different labels for one company, such as "Imena.ua" and "Internet Invest", still count as a mismatch. The rule is the same for every API (`registrar_match` in `wfbench/score.py`); it was added on 9 December 2026 after a review of every pair it matches.
+- Registries often publish the registrar in more than one form: an RDAP handle, a name and an organization, or a port-43 block with a name line. The API's registrar matches if it matches any of those forms, or if the registry and the API give the same IANA registrar ID (the reserved IDs 9994 to 9999 do not count). Added on 9 December 2026; stored answers were re-read, with no new lookups.
 - Dates match when they are within one calendar day, because registries publish dates in different time zones.
 - Where an API returns both a registry-level and a registrar-level copy of the record, the registry-level copy is used, since the comparison is against the registry. For WhoisFreaks that is `registry_data`; until 9 December 2026 its reader used only the top-level copy, which leaves the registrar out for many .com and .net domains. Stored answers were re-read with the fixed reader, with no new API calls.
 - **Completeness** counts a field only where the registry publishes it. A missing value lowers completeness.
@@ -34,7 +36,8 @@
 
 ## Settings and fairness
 
-- Every API runs in the same 24 to 48 hour window, at its free plan's rate limit, with its default setting. Settings, rates and each API's first and last lookup time are listed in `meta.json`.
+- Every API runs in the same 24 to 48 hour window, at its free plan's rate limit, with its default setting.
+- Where one free account does not cover 500 lookups, the API ran on several free accounts, used one after another; when an account ran out, the same domain was retried on the next one. Several vendors' terms allow one free account per person; this is disclosed here so readers can weigh it. Settings, rates and each API's first and last lookup time are listed in `meta.json`.
 - WhoisFreaks answers with HTTP 210 when it returns a cached record because the live source failed. Those answers are counted in the cached share, never as live.
 - Results are published whether or not they favor WhoisFreaks.
 

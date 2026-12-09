@@ -133,3 +133,16 @@ def test_providers_read_iana_id():
 def test_record_round_trips_new_fields():
     r = truth(registrar="a", registrar_aliases=frozenset({"b"}), registrar_iana="146")
     assert Record.from_json(r.to_json()) == r
+
+
+def test_whoisjson_list_values_take_first_entry():
+    """WhoisJSON repeats some ccTLD values as lists (.mk registrar, .sn owner country)."""
+    import json
+    from wfbench.providers import get
+    body = json.dumps({"name": "x.mk", "registered": True, "created": "2009-10-08 14:00:00",
+                       "nameserver": ["a.ns.cloudflare.com"],
+                       "registrar": {"id": None, "name": ["MKHOST-REG", "MKHOST-REG"]},
+                       "contacts": {"owner": [{"country": ["SN", "SN"], "organization": ["Org", "Org"]}]}}).encode()
+    rec = get("whoisjson").parse("x.mk", 200, body)
+    assert rec.status == "ok" and rec.registrar == "mkhost reg" and rec.registrant_country == "SN"
+    assert rec.registrant_org_present is True

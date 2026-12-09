@@ -10,7 +10,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from . import __version__, sample
-from .providers import ALL, get
+from .providers import ALL, ENV_KEYS, _keys, get
+from .runner import load_env
 from .schema import Record
 from .score import ACCURACY_FIELDS, FIELDS, DomainScore, compare
 
@@ -125,6 +126,7 @@ def write_report(root: Path, part: str) -> None:
     if sample_meta.exists():
         meta["sample"] = json.loads(sample_meta.read_text())
     env = root / ".env"
+    env_vals = load_env(env)
     a_rpm = 35
     if env.exists():
         for line in env.read_text().splitlines():
@@ -142,7 +144,10 @@ def write_report(root: Path, part: str) -> None:
         p = get(name)
         ts = sorted(g.fetched_at for g in got.values() if g.fetched_at)
         rpm = (a_rpm if part == "A" else 10) if name == "whoisfreaks" else p.default_rpm
+        var = "WHOISFREAKS_FREE_KEY" if name == "whoisfreaks" and part == "B" else (
+            "WHOISFREAKS_KEY" if name == "whoisfreaks" else ENV_KEYS.get(name, ""))
         meta["providers"][name] = {"n": sum(s.ran for s in scores), "setting": p.setting,
+                                   "accounts": len(_keys(env_vals, var)) if var else None,
                                    "not_run": sum(not s.ran for s in scores), "rpm": rpm,
                                    "cap": p.max_domains,
                                    "window": [ts[0], ts[-1]] if ts else None}

@@ -33,7 +33,7 @@ def test_outputs_have_no_domain_names(tmp_path):
     assert "—" not in summary and "Part B" not in summary and "Head-to-head test" in summary
 
 
-def test_meta_lists_accounts_per_api_without_keys(tmp_path):
+def test_meta_gives_no_keys_or_account_counts(tmp_path):
     (tmp_path / "results").mkdir()
     (tmp_path / "data").mkdir()
     (tmp_path / "results/head-to-head-domains.csv").write_text("domain,suffix,group,source\na.io,io,cctld,tranco\n")
@@ -42,4 +42,4 @@ def test_meta_lists_accounts_per_api_without_keys(tmp_path):
     (tmp_path / ".env").write_text("WHOXY_KEY=secret-1,secret-2\nWHOXY_KEY_3=secret-3\n")
     write_report(tmp_path, "B")
     text = (tmp_path / "results/head-to-head-meta.json").read_text()
-    assert json.loads(text)["providers"]["whoxy"]["accounts_available"] == 3 and "secret" not in text
+    assert "account" not in text and "secret" not in text

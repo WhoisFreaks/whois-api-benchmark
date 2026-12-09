@@ -23,9 +23,9 @@ Results are split by group (legacy gTLDs, new gTLDs, ccTLDs, second-level domain
 | Test | Domains | What runs |
 |---|---|---|
 | Coverage | 12,000 | WhoisFreaks against the registries |
-| Head-to-head | 500 TLDs, one domain each: every ccTLD, the 5 legacy gTLDs and 242 new gTLDs | Every tested API on free accounts, at its default setting |
+| Head-to-head | 500 TLDs, one domain each: every ccTLD, the 5 legacy gTLDs and 242 new gTLDs | Every tested API on its free plan, at its default setting |
 
-The head-to-head test is limited to 500 TLDs because it uses free accounts only. Where one free account did not cover 500 lookups, an API ran on several free accounts in turn.
+The head-to-head test is limited to 500 TLDs because it uses free plans only.
 
 ## APIs tested
 

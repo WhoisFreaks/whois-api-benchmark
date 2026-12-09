@@ -17,11 +17,11 @@ Aggregate scores only. "Has" columns are completeness (field filled in, where th
 
 | Provider | Scope | n | Answer rate | Cached | Has registrar | Has created | Has nameservers | Matches registrar | Matches created | Matches nameservers | Fresh | p50 ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| whoisfreaks | all | 411 | 99.5% | 0.2% | 98.7% | 98.7% | 98.7% | 99.5% | 100.0% | 99.7% | 94.5% | 1166 |
-| whoisfreaks | cctld | 170 | 99.4% | 0.0% | 97.2% | 97.3% | 98.1% | 98.5% | 100.0% | 100.0% | 86.7% | 1239 |
+| whoisfreaks | all | 422 | 99.3% | 0.2% | 98.5% | 98.5% | 98.5% | 99.5% | 100.0% | 99.8% | 94.3% | 1173 |
+| whoisfreaks | cctld | 175 | 98.9% | 0.0% | 96.5% | 96.7% | 97.5% | 98.6% | 100.0% | 100.0% | 86.4% | 1249 |
 | whoisfreaks | legacy_gtld | 5 | 100.0% | 0.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 1937 |
-| whoisfreaks | new_gtld | 236 | 99.6% | 0.4% | 99.6% | 99.6% | 99.2% | 100.0% | 100.0% | 99.6% | 99.6% | 1124 |
-| whoisfreaks | no free official source | 45 | 93.3% | 2.4% | 28.9% | 40.0% | 93.3% |  |  |  |  | 1226 |
+| whoisfreaks | new_gtld | 242 | 99.6% | 0.4% | 99.6% | 99.6% | 99.2% | 100.0% | 100.0% | 99.6% | 99.6% | 1136 |
+| whoisfreaks | no free official source | 47 | 93.6% | 2.3% | 27.7% | 38.3% | 93.6% |  |  |  |  | 1081 |
 | whoisxml | all | 422 | 98.6% |  | 98.2% | 98.0% | 98.8% | 99.7% | 100.0% | 99.8% | 98.0% | 1318 |
 | whoisxml | cctld | 175 | 97.7% |  | 96.5% | 96.0% | 98.1% | 99.3% | 100.0% | 99.4% | 96.3% | 1118 |
 | whoisxml | legacy_gtld | 5 | 100.0% |  | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 2471 |
@@ -37,7 +37,7 @@ Aggregate scores only. "Has" columns are completeness (field filled in, where th
 | ip2whois | legacy_gtld | 5 | 100.0% |  | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 80.0% | 955 |
 | ip2whois | new_gtld | 242 | 95.0% |  | 95.8% | 95.0% | 94.6% | 100.0% | 100.0% | 100.0% | 66.4% | 1103 |
 | ip2whois | no free official source | 47 | 8.5% |  | 8.5% | 8.5% | 6.4% |  |  |  |  | 2305 |
-| whoisfreaks | common domains | 411 | 99.5% | 0.2% | 98.7% | 98.7% | 98.7% | 99.5% | 100.0% | 99.7% | 94.5% | 1166 |
-| whoisxml | common domains | 411 | 98.5% |  | 98.2% | 97.9% | 98.7% | 99.7% | 100.0% | 99.7% | 98.0% | 1300 |
-| whoisjson | common domains | 411 | 93.2% |  | 87.3% | 92.5% | 92.7% | 100.0% | 95.0% | 94.8% | 88.7% | 1054 |
-| ip2whois | common domains | 411 | 83.5% |  | 81.0% | 86.1% | 81.3% | 100.0% | 99.7% | 94.7% | 67.0% | 1172 |
+| whoisfreaks | common domains | 422 | 99.3% | 0.2% | 98.5% | 98.5% | 98.5% | 99.5% | 100.0% | 99.8% | 94.3% | 1173 |
+| whoisxml | common domains | 422 | 98.6% |  | 98.2% | 98.0% | 98.8% | 99.7% | 100.0% | 99.8% | 98.0% | 1318 |
+| whoisjson | common domains | 422 | 93.4% |  | 87.6% | 92.7% | 92.9% | 100.0% | 95.1% | 95.0% | 89.0% | 1062 |
+| ip2whois | common domains | 422 | 83.4% |  | 80.7% | 85.9% | 81.5% | 100.0% | 99.7% | 94.9% | 67.2% | 1176 |

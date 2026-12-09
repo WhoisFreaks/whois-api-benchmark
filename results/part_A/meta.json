@@ -1,6 +1,6 @@
 {
   "domains": 12000,
-  "generated_at": "2026-12-08T20:26:18+00:00",
+  "generated_at": "2026-12-09T06:25:46+00:00",
   "part": "A",
   "providers": {
     "whoisfreaks": {
@@ -11,7 +11,7 @@
       "setting": "live (HTTP 210 = cached fallback)",
       "window": [
         "2026-12-08T17:55:43+00:00",
-        "2026-12-08T20:25:34+00:00"
+        "2026-12-09T06:25:36+00:00"
       ]
     }
   },
@@ -31,6 +31,32 @@
       "new_gtld": 104,
       "sld": 63
     },
+    "replaced": [
+      {
+        "added": "mn.gt",
+        "at": "2026-12-09T06:25:06+00:00",
+        "reason": "www directly under a public suffix is a hostname, not a registered domain",
+        "removed": "www.gt"
+      },
+      {
+        "added": "mgm.mo",
+        "at": "2026-12-09T06:25:06+00:00",
+        "reason": "www directly under a public suffix is a hostname, not a registered domain",
+        "removed": "www.mo"
+      },
+      {
+        "added": "redcross.th",
+        "at": "2026-12-09T06:25:06+00:00",
+        "reason": "www directly under a public suffix is a hostname, not a registered domain",
+        "removed": "www.th"
+      },
+      {
+        "added": "oessh.va",
+        "at": "2026-12-09T06:25:06+00:00",
+        "reason": "www directly under a public suffix is a hostname, not a registered domain",
+        "removed": "www.va"
+      }
+    ],
     "seed": 20261208,
     "tranco_list_id": "648YX"
   },
@@ -41,11 +67,11 @@
     "port43:no_answer": 34,
     "port43:ok": 2790,
     "rdap:error": 384,
-    "rdap:no_answer": 40,
-    "rdap:ok": 6794
+    "rdap:no_answer": 39,
+    "rdap:ok": 6795
   },
   "truth_window": [
     "2026-12-08T18:02:42+00:00",
-    "2026-12-08T19:51:21+00:00"
+    "2026-12-09T06:25:45+00:00"
   ]
 }

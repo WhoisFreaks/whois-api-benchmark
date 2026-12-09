@@ -1,6 +1,6 @@
 {
   "domains": 500,
-  "generated_at": "2026-12-08T20:26:20+00:00",
+  "generated_at": "2026-12-09T06:25:47+00:00",
   "part": "B",
   "providers": {
     "ip2whois": {
@@ -64,6 +64,32 @@
       "new_gtld": 104,
       "sld": 63
     },
+    "replaced": [
+      {
+        "added": "mn.gt",
+        "at": "2026-12-09T06:25:06+00:00",
+        "reason": "www directly under a public suffix is a hostname, not a registered domain",
+        "removed": "www.gt"
+      },
+      {
+        "added": "mgm.mo",
+        "at": "2026-12-09T06:25:06+00:00",
+        "reason": "www directly under a public suffix is a hostname, not a registered domain",
+        "removed": "www.mo"
+      },
+      {
+        "added": "redcross.th",
+        "at": "2026-12-09T06:25:06+00:00",
+        "reason": "www directly under a public suffix is a hostname, not a registered domain",
+        "removed": "www.th"
+      },
+      {
+        "added": "oessh.va",
+        "at": "2026-12-09T06:25:06+00:00",
+        "reason": "www directly under a public suffix is a hostname, not a registered domain",
+        "removed": "www.va"
+      }
+    ],
     "seed": 20261208,
     "tranco_list_id": "648YX"
   },

@@ -52,6 +52,7 @@ Everything is in one folder, `results/`:
 - `summary.md`: both tests' aggregate tables.
 - `domains.csv` (coverage) and `head-to-head-domains.csv`: the domain lists (domain names only), with `domains.sha256` committed before any lookup ran.
 - `coverage-by-type.csv`, `coverage-by-tld.csv`, `head-to-head-by-type.csv`, `head-to-head-by-tld.csv`: scores by domain type and by TLD. `freshness` is the share of answers whose expiry date, last-updated date and status all matched the registry; `fresh_expires`, `fresh_updated` and `fresh_statuses` give each of the three on its own. Rows with level `tld_no_official` are TLDs with no free official source, where only answer rate and completeness are scored.
+- `head-to-head-no-official-ns-check.csv`: for the TLDs with no free official source, each API's answers checked against live DNS (run with `python -m wfbench ns-check --test head-to-head`). `match_live_dns` counts answers that share a nameserver with the domain's live delegation; `tld_servers` counts answers that list the TLD's own nameservers instead, which describe the TLD rather than the domain; `checkable` leaves out answers with no nameservers and domains with no live delegation.
 - `coverage-meta.json`, `head-to-head-meta.json`: dates, settings and sample sizes; `sample_meta.json`: how the lists were drawn.
 
 Per-domain API responses are **not** published: vendor terms do not allow redistributing their data, and WHOIS records can contain personal data. Raw responses are kept outside this repository and deleted after 30 days.

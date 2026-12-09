@@ -1,4 +1,4 @@
-"""CLI: python -m wfbench sample | truth | run | report | purge"""
+"""CLI: python -m wfbench sample | truth | run | report | ns-check | purge"""
 from __future__ import annotations
 
 import argparse
@@ -152,6 +152,8 @@ def main(argv=None, root: Path | None = None) -> int:
             p.add_argument("--provider")
     r = sub.add_parser("report")
     r.add_argument("--test", choices=list(TEST_PARTS), required=True)
+    n = sub.add_parser("ns-check")
+    n.add_argument("--test", choices=list(TEST_PARTS), required=True)
     sub.add_parser("purge")
     a = ap.parse_args(argv)
     if getattr(a, "test", None):
@@ -170,6 +172,10 @@ def main(argv=None, root: Path | None = None) -> int:
         if a.cmd == "report":
             from .report import write_report
             write_report(root, a.part)
+            return 0
+        if a.cmd == "ns-check":
+            from . import nscheck
+            print(nscheck.write_check(root, a.part, resolve=nscheck.resolve_ns))
             return 0
         if a.cmd == "purge":
             print(f"removed {rawstore.purge(root=root)} raw folders and data files older than 30 days")

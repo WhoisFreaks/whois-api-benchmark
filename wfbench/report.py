@@ -12,9 +12,9 @@ from pathlib import Path
 from . import __version__, sample
 from .providers import ALL, get
 from .schema import Record
-from .score import ACCURACY_FIELDS, FIELDS, DomainScore, compare
+from .score import ACCURACY_FIELDS, FIELDS, FRESH_FIELDS, DomainScore, compare
 
-MIN_TLD_N = 10
+MIN_TLD_N = 10  # coverage test; the head-to-head has one domain per TLD, so every TLD gets a row
 # part letter (internal, also used for data/ file names) -> public test name, heading and domain list
 TESTS = {"A": ("coverage", "Coverage test: WhoisFreaks on the full domain list", "results/domains.csv"),
          "B": ("head-to-head", "Head-to-head test: WHOIS APIs on the same domains", "results/head-to-head-domains.csv")}
@@ -33,6 +33,7 @@ class AggRow:
     completeness: dict[str, float | None] = field(default_factory=dict)
     accuracy: dict[str, float | None] = field(default_factory=dict)
     freshness: float | None = None
+    fresh_fields: dict[str, float | None] = field(default_factory=dict)
     p50_ms: int | None = None
     p95_ms: int | None = None
 
@@ -55,10 +56,12 @@ def _row(provider, level, key, scores: list[DomainScore], with_accuracy=True) ->
     if with_accuracy:
         row.accuracy = {f: _rate(s.fields[f].match for s in scores) for f in ACCURACY_FIELDS}
         row.freshness = _rate(s.fresh for s in scores)
+        row.fresh_fields = {f: _rate(s.fields[f].match for s in scores) for f in FRESH_FIELDS}
     return row
 
 
-def aggregate(provider: str, scores: list[DomainScore], groups: dict[str, tuple[str, str]]) -> list[AggRow]:
+def aggregate(provider: str, scores: list[DomainScore], groups: dict[str, tuple[str, str]],
+              min_tld_n: int = MIN_TLD_N) -> list[AggRow]:
     ran = [s for s in scores if s.ran]
     official = [s for s in ran if s.bucket == "official"]
     rows = [_row(provider, "all", "all", official)] if official else []
@@ -68,10 +71,15 @@ def aggregate(provider: str, scores: list[DomainScore], groups: dict[str, tuple[
         by_group[g].append(s)
         by_tld[sfx].append(s)
     rows += [_row(provider, "group", g, v) for g, v in sorted(by_group.items())]
-    rows += [_row(provider, "tld", t, v) for t, v in sorted(by_tld.items()) if len(v) >= MIN_TLD_N]
+    rows += [_row(provider, "tld", t, v) for t, v in sorted(by_tld.items()) if len(v) >= min_tld_n]
     none = [s for s in ran if s.bucket == "no_official"]
     if none:
         rows.append(_row(provider, "no_official", "no free official source", none, with_accuracy=False))
+        by_none = defaultdict(list)
+        for s in none:
+            by_none[groups.get(s.domain, ("unknown", "unknown"))[1]].append(s)
+        rows += [_row(provider, "tld_no_official", t, v, with_accuracy=False)
+                 for t, v in sorted(by_none.items()) if len(v) >= min_tld_n]
     return rows
 
 
@@ -92,6 +100,7 @@ def _flat(r: AggRow) -> dict:
          "p50_ms": r.p50_ms, "p95_ms": r.p95_ms}
     d.update({f"complete_{k}": v for k, v in r.completeness.items()})
     d.update({f"accurate_{k}": v for k, v in r.accuracy.items()})
+    d.update({f"fresh_{k}": v for k, v in r.fresh_fields.items()})
     return d
 
 
@@ -137,7 +146,7 @@ def write_report(root: Path, part: str) -> None:
             continue
         scores = [compare(truth[d], g) for d, g in got.items() if d in truth and d in groups]
         scored[name] = scores
-        rows = aggregate(name, scores, groups)
+        rows = aggregate(name, scores, groups, min_tld_n=1 if part == "B" else MIN_TLD_N)
         all_rows += rows
         p = get(name)
         ts = sorted(g.fetched_at for g in got.values() if g.fetched_at)
@@ -146,7 +155,7 @@ def write_report(root: Path, part: str) -> None:
                                    "not_run": sum(not s.ran for s in scores), "rpm": rpm,
                                    "cap": p.max_domains,
                                    "window": [ts[0], ts[-1]] if ts else None}
-    _csv(out / f"{test_name}-by-tld.csv", [r for r in all_rows if r.level == "tld"])
+    _csv(out / f"{test_name}-by-tld.csv", [r for r in all_rows if r.level in ("tld", "tld_no_official")])
     (out / f"{test_name}-meta.json").write_text(json.dumps(meta, indent=2, sort_keys=True) + "\n")
     def _common(names: list[str], key: str) -> None:
         if len(names) < 2:

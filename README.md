@@ -16,7 +16,7 @@ For every domain, each API's answer is compared with the registry's answer, fetc
 
 The summary shows completeness next to accuracy, so an API that returns few fields cannot look accurate by leaving them out. A "common domains" row scores every API on only the domains all of them ran.
 
-Results are split by group (legacy gTLDs, new gTLDs, ccTLDs, second-level domains like `co.uk`) and by TLD where a TLD has 10 or more domains. Domains with no free official source (no RDAP and no port-43 WHOIS) get their own row: there, only answer rate and completeness can be measured.
+Results are split by group (legacy gTLDs, new gTLDs, ccTLDs, second-level domains like `co.uk`) and by TLD: in the coverage test where a TLD has 10 or more domains, in the head-to-head for every TLD (one domain each). Domains with no free official source (no RDAP and no port-43 WHOIS) get their own row: there, only answer rate and completeness can be measured.
 
 ## Two tests
 
@@ -51,7 +51,7 @@ Everything is in one folder, `results/`:
 
 - `summary.md`: both tests' aggregate tables.
 - `domains.csv` (coverage) and `head-to-head-domains.csv`: the domain lists (domain names only), with `domains.sha256` committed before any lookup ran.
-- `coverage-by-type.csv`, `coverage-by-tld.csv`, `head-to-head-by-type.csv`, `head-to-head-by-tld.csv`: scores by domain type and by TLD.
+- `coverage-by-type.csv`, `coverage-by-tld.csv`, `head-to-head-by-type.csv`, `head-to-head-by-tld.csv`: scores by domain type and by TLD. `freshness` is the share of answers whose expiry date, last-updated date and status all matched the registry; `fresh_expires`, `fresh_updated` and `fresh_statuses` give each of the three on its own. Rows with level `tld_no_official` are TLDs with no free official source, where only answer rate and completeness are scored.
 - `coverage-meta.json`, `head-to-head-meta.json`: dates, settings and sample sizes; `sample_meta.json`: how the lists were drawn.
 
 Per-domain API responses are **not** published: vendor terms do not allow redistributing their data, and WHOIS records can contain personal data. Raw responses are kept outside this repository and deleted after 30 days.

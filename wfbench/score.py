@@ -1,6 +1,8 @@
 """Compare one provider answer with the registry's answer for the same domain."""
 from __future__ import annotations
 
+import re
+import unicodedata
 from dataclasses import dataclass, field
 
 from .schema import Record
@@ -36,7 +38,40 @@ def _has(v) -> bool:
 DATE_FIELDS = ("created", "updated", "expires")
 
 
+_LEGAL = {"inc", "llc", "ltd", "limited", "gmbh", "sa", "sas", "srl", "bv", "ag", "co", "corp", "corporation",
+          "plc", "pty", "ab", "as", "oy", "kk", "spa", "sl", "sro", "doo", "llp", "lp", "nv", "sarl", "kft"}
+_GENERIC = {"domain", "domains", "com", "net", "reg", "registrar", "registration", "name", "names", "company",
+            "the", "and", "of"}
+
+
+def _words(name: str) -> list[str]:
+    text = unicodedata.normalize("NFKD", name.replace("ı", "i")).casefold()
+    words = re.sub(r"[^\w\s]|_", " ", "".join(c for c in text if not unicodedata.combining(c))).split()
+    for cut in ("https", "http", "www"):  # "namecheap inc https www namecheap com"
+        if cut in words:
+            words = words[:words.index(cut)]
+    return words
+
+
+def registrar_match(a: str, b: str) -> bool:
+    """Same registrar written differently: equal once spacing, accents, legal suffixes, URLs and generic words
+    are set aside, or one name is the other plus extra words. Applied the same way to every API."""
+    if a == b:
+        return True
+    wa, wb = _words(a), _words(b)
+    if wa and "".join(wa) == "".join(wb):  # "t h nic" and "thnic"
+        return True
+    ta = {w for w in wa if len(w) > 1 and w not in _LEGAL | _GENERIC}
+    tb = {w for w in wb if len(w) > 1 and w not in _LEGAL | _GENERIC}
+    if not ta or not tb:  # nothing but generic words left: no basis to call them the same
+        return False
+    small, big = sorted((ta, tb), key=len)
+    return small <= big
+
+
 def _match(name: str, truth, got) -> bool:
+    if name == "registrar":
+        return registrar_match(truth, got)
     if name == "statuses":
         return truth <= got
     if name in DATE_FIELDS:  # registries publish dates in local time; allow one calendar day

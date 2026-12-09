@@ -1,6 +1,6 @@
 {
   "domains": 500,
-  "generated_at": "2026-12-09T06:45:53+00:00",
+  "generated_at": "2026-12-09T06:58:34+00:00",
   "providers": {
     "ip2whois": {
       "cap": null,
@@ -51,13 +51,13 @@
     "built_at": "2026-12-08T16:24:25+00:00",
     "crtsh_tlds": 55,
     "domains": 12000,
-    "groups_part_a": {
+    "groups_coverage": {
       "cctld": 6000,
       "legacy_gtld": 2000,
       "new_gtld": 2500,
       "sld": 1500
     },
-    "groups_part_b": {
+    "groups_head_to_head": {
       "cctld": 250,
       "legacy_gtld": 83,
       "new_gtld": 104,

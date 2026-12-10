@@ -20,7 +20,8 @@ async def test_fetch_follows_registrar(tmp_path, monkeypatch):
     respx.get("https://rdap.markmonitor.com/rdap/domain/GITHUB.COM").mock(
         return_value=httpx.Response(200, json=json.loads((FIX / "rdap_registrar_markmonitor.json").read_text())))
     async with httpx.AsyncClient() as c:
-        r = await fetch("github.com", client=c, bootstrap=BOOT, limiter=HostLimiter(0), whois_servers={},
+        r = await fetch("github.com", client=c, bootstrap=BOOT, limiter=HostLimiter(0),
+                        whois_servers={"com": None},
                         run_id="t", follow_registrar=True)
     assert r.source == "rdap+registrar" and r.registrar == "markmonitor"
     assert r.registrant_country == "US"

@@ -44,6 +44,22 @@ async def _rdap_get(client: httpx.AsyncClient, url: str, limiter: HostLimiter):
     return r
 
 
+async def _with_port43_statuses(rec: Record, tld: str, whois_servers: dict, limiter: HostLimiter,
+                                run_id: str) -> Record:
+    """Add the registry's port 43 statuses, which count as correct too. Best effort: a port 43
+    failure keeps the RDAP answer as it is."""
+    try:
+        host = await whois_server(tld, whois_servers, limiter)
+        if not host:
+            return rec
+        async with limiter.slot(host):
+            text = await port43.query(host, rec.domain)
+        rawstore.save(run_id, "truth-port43-status", rec.domain, text.encode())
+        return dataclasses.replace(rec, alt_statuses=port43.parse(rec.domain, text).statuses)
+    except Exception:  # noqa: BLE001 - any port 43 problem leaves the RDAP record unchanged
+        return rec
+
+
 async def fetch(domain: str, *, client: httpx.AsyncClient, bootstrap: rdap.Bootstrap,
                 limiter: HostLimiter, whois_servers: dict, run_id: str,
                 follow_registrar: bool = False) -> Record:
@@ -75,6 +91,8 @@ async def fetch(domain: str, *, client: httpx.AsyncClient, bootstrap: rdap.Boots
                             registrant_org_present=reg.registrant_org_present)
                 except (httpx.HTTPError, json.JSONDecodeError):
                     pass
+            if rec.status == "ok":
+                rec = await _with_port43_statuses(rec, tld, whois_servers, limiter, run_id)
         else:
             host = await whois_server(tld, whois_servers, limiter)
             if not host:
@@ -94,3 +112,26 @@ async def fetch(domain: str, *, client: httpx.AsyncClient, bootstrap: rdap.Boots
         return Record.empty(domain, src, status="error", error=f"parse:{type(e).__name__}",
                             fetched_at=fetched)
     return dataclasses.replace(rec, latency_ms=int((time.monotonic() - t0) * 1000), fetched_at=fetched)
+
+
+async def add_port43_statuses(path, whois_servers: dict, limiter: HostLimiter, run_id: str,
+                              concurrency: int = 32) -> int:
+    """Add the registry's port 43 statuses to stored RDAP answers that don't have them yet.
+    Returns how many records gained port 43 statuses; the file is rewritten in place."""
+    from pathlib import Path
+    path = Path(path)
+    recs = [Record.from_json(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    sem = asyncio.Semaphore(concurrency)
+
+    async def one(rec: Record) -> Record:
+        if rec.status != "ok" or not rec.source.startswith("rdap") or rec.alt_statuses:
+            return rec
+        async with sem:
+            tld = suffix(rec.domain).rsplit(".", 1)[-1]
+            return await _with_port43_statuses(rec, tld, whois_servers, limiter, run_id)
+
+    out = await asyncio.gather(*(one(r) for r in recs))
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text("".join(r.to_json() + "\n" for r in out), encoding="utf-8")
+    tmp.replace(path)
+    return sum(1 for a, b in zip(recs, out) if a.alt_statuses != b.alt_statuses)

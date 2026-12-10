@@ -1,4 +1,4 @@
-"""CLI: python -m wfbench sample | truth | run | report | ns-check | purge"""
+"""CLI: python -m wfbench sample | truth | port43-statuses | run | report | ns-check | purge"""
 from __future__ import annotations
 
 import argparse
@@ -132,6 +132,18 @@ async def _run(a, root: Path) -> int:
     return 0
 
 
+async def _port43_statuses(a, root: Path) -> int:
+    from .ratelimit import HostLimiter
+    from .truth import add_port43_statuses
+    servers_path = root / "data/whois-servers.json"
+    servers = json.loads(servers_path.read_text()) if servers_path.exists() else {}
+    n = await add_port43_statuses(root / f"data/truth_{a.part}.jsonl", servers, HostLimiter(3.0),
+                                  run_id=f"port43-statuses-{a.part}")
+    servers_path.write_text(json.dumps(servers, indent=1, sort_keys=True))
+    print(f"added port 43 statuses to {n} RDAP answers")
+    return 0
+
+
 def main(argv=None, root: Path | None = None) -> int:
     root = root or Path.cwd()
     ap = argparse.ArgumentParser(prog="wfbench")
@@ -154,6 +166,8 @@ def main(argv=None, root: Path | None = None) -> int:
     r.add_argument("--test", choices=list(TEST_PARTS), required=True)
     n = sub.add_parser("ns-check")
     n.add_argument("--test", choices=list(TEST_PARTS), required=True)
+    s43 = sub.add_parser("port43-statuses", help="add the registry's port 43 statuses to stored RDAP truth")
+    s43.add_argument("--test", choices=list(TEST_PARTS), required=True)
     sub.add_parser("purge")
     a = ap.parse_args(argv)
     if getattr(a, "test", None):
@@ -177,6 +191,8 @@ def main(argv=None, root: Path | None = None) -> int:
             from . import nscheck
             print(nscheck.write_check(root, a.part, resolve=nscheck.resolve_ns))
             return 0
+        if a.cmd == "port43-statuses":
+            return asyncio.run(_port43_statuses(a, root))
         if a.cmd == "purge":
             print(f"removed {rawstore.purge(root=root)} raw folders and data files older than 30 days")
             return 0

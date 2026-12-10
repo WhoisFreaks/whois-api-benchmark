@@ -92,7 +92,7 @@ def _value(name: str, rec: Record):
     v = getattr(rec, name)
     if name in DATE_FIELDS and v is not None and v.year >= _PLACEHOLDER_YEAR:
         return None
-    if name == "statuses" and v:
+    if name in ("statuses", "alt_statuses") and v:
         equiv = _REGISTRY_STATUS_EQUIV.get(rec.domain.rsplit(".", 1)[-1], {})
         return frozenset(equiv.get(s, s) for s in v)
     return v
@@ -123,6 +123,9 @@ def compare(truth: Record, got: Record) -> DomainScore:
             comparable = _has(tv) and _has(gv) and answered
             if name == "registrar":
                 match = same_registrar(truth, got) if comparable else None
+            elif name == "statuses" and comparable:
+                alt = _value("alt_statuses", truth)
+                match = _match(name, tv, gv) or bool(alt and _match(name, alt, gv))
             else:
                 match = _match(name, tv, gv) if comparable else None
         elif bucket == "no_official":

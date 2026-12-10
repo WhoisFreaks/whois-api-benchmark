@@ -8,7 +8,7 @@ from typing import Literal
 
 Status = Literal["ok", "no_answer", "error", "not_run"]
 _DATE_FIELDS = ("created", "updated", "expires")
-_SET_FIELDS = ("nameservers", "statuses", "registrar_aliases")
+_SET_FIELDS = ("nameservers", "statuses", "alt_statuses", "registrar_aliases")
 
 
 @dataclass(frozen=True)
@@ -26,6 +26,7 @@ class Record:
     expires: date | None = None
     nameservers: frozenset[str] = field(default_factory=frozenset)
     statuses: frozenset[str] = field(default_factory=frozenset)
+    alt_statuses: frozenset[str] = field(default_factory=frozenset)  # registry's port 43 statuses when RDAP is the source
     registrant_country: str | None = None
     registrant_org_present: bool | None = None
     latency_ms: int | None = None

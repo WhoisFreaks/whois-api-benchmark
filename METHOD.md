@@ -38,7 +38,7 @@
 ## Settings and fairness
 
 - Every API runs in the same 24 to 48 hour window, at its free plan's rate limit, with its default setting.
-- Each API ran on its free plan at its default setting. Settings, rates and each API's first and last lookup time are listed in `meta.json`.
+- Each API ran on its free plan at its default setting. Free quotas are per account, so where one account's quota did not cover 500 lookups plus retries, the run continued on another team member's free account, registered by that person for their own use. The results are one combined run, scored the same way. Settings, rates and each API's first and last lookup time are listed in `meta.json`.
 - WhoisFreaks answers with HTTP 210 when it returns a cached record because the live source failed. Those answers are counted in the cached share, never as live.
 - Results are published whether or not they favor WhoisFreaks.
 

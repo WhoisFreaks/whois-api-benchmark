@@ -1,6 +1,6 @@
 {
   "domains": 12000,
-  "generated_at": "2026-12-09T16:05:30+00:00",
+  "generated_at": "2026-12-17T14:05:25+00:00",
   "providers": {
     "whoisfreaks": {
       "cap": null,
@@ -9,8 +9,8 @@
       "rpm": 120,
       "setting": "live (HTTP 210 = cached fallback)",
       "window": [
-        "2026-12-08T17:55:43+00:00",
-        "2026-12-09T06:42:15+00:00"
+        "2026-12-17T07:16:30+00:00",
+        "2026-12-17T14:04:45+00:00"
       ]
     }
   },
@@ -63,15 +63,15 @@
   "tool_version": "0.1.0",
   "truth_sources": {
     "none:no_answer": 1129,
-    "port43:error": 829,
-    "port43:no_answer": 34,
-    "port43:ok": 2790,
-    "rdap:error": 384,
-    "rdap:no_answer": 58,
-    "rdap:ok": 6776
+    "port43:error": 960,
+    "port43:no_answer": 33,
+    "port43:ok": 2660,
+    "rdap:error": 345,
+    "rdap:no_answer": 61,
+    "rdap:ok": 6812
   },
   "truth_window": [
-    "2026-12-08T18:02:42+00:00",
-    "2026-12-09T06:25:45+00:00"
+    "2026-12-17T07:16:31+00:00",
+    "2026-12-17T13:42:58+00:00"
   ]
 }

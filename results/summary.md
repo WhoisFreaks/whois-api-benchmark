@@ -6,12 +6,12 @@ Aggregate scores only. "Has" columns are completeness (field filled in, where th
 
 | Provider | Scope | n | Answer rate | Cached | Has registrar | Has created | Has nameservers | Matches registrar | Matches created | Matches nameservers | Fresh | p50 ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| whoisfreaks | all | 9566 | 99.5% | 0.1% | 99.2% | 99.2% | 98.9% | 99.8% | 99.7% | 99.6% | 92.3% | 944 |
-| whoisfreaks | cctld | 4209 | 99.1% | 0.0% | 98.4% | 98.3% | 98.0% | 99.5% | 99.2% | 99.7% | 84.3% | 913 |
-| whoisfreaks | legacy_gtld | 1987 | 100.0% | 0.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 99.9% | 100.0% | 1156 |
-| whoisfreaks | new_gtld | 2286 | 99.7% | 0.4% | 99.7% | 99.7% | 99.6% | 100.0% | 100.0% | 99.0% | 99.8% | 815 |
-| whoisfreaks | sld | 1084 | 100.0% | 0.0% | 99.4% | 99.6% | 98.8% | 100.0% | 99.9% | 99.8% | 91.7% | 951 |
-| whoisfreaks | no free official source | 1129 | 96.9% | 0.5% | 37.1% | 46.2% | 96.7% |  |  |  |  | 902 |
+| whoisfreaks | all | 9472 | 99.9% | 0.2% | 99.9% | 99.9% | 99.9% | 99.8% | 100.0% | 99.9% | 94.2% | 955 |
+| whoisfreaks | cctld | 4096 | 99.7% | 0.0% | 99.6% | 99.7% | 99.7% | 99.6% | 99.9% | 100.0% | 88.4% | 911 |
+| whoisfreaks | legacy_gtld | 1987 | 100.0% | 0.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 99.6% | 1155 |
+| whoisfreaks | new_gtld | 2301 | 100.0% | 1.0% | 100.0% | 100.0% | 100.0% | 100.0% | 100.0% | 99.9% | 99.0% | 852 |
+| whoisfreaks | sld | 1088 | 100.0% | 0.0% | 99.9% | 99.9% | 100.0% | 100.0% | 100.0% | 99.9% | 94.6% | 946 |
+| whoisfreaks | no free official source | 1129 | 97.2% | 0.6% | 37.1% | 42.3% | 97.0% |  |  |  |  | 894 |
 
 ## Head-to-head test: WHOIS APIs on the same domains
 

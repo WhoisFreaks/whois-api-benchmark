@@ -103,7 +103,7 @@ async def _truth(a, root: Path) -> int:
     ds = _domains(root, a.part, a.limit)
     cache = root / "data/whois-servers.json"
     servers = json.loads(cache.read_text()) if cache.exists() else {}
-    async with httpx.AsyncClient(headers={"User-Agent": "wfbench (WHOIS API benchmark)"}) as c:
+    async with httpx.AsyncClient(headers={"User-Agent": "wfbench (WHOIS/RDAP benchmark)"}) as c:
         boot = Bootstrap.load((await c.get(BOOTSTRAP_URL, timeout=60)).json())
         counts = await runner.run_truth(ds, root / f"data/truth_{a.part}.jsonl", c, boot, servers,
                                         _run_id(a.part), follow_registrar=a.part == "B")
@@ -121,7 +121,7 @@ async def _run(a, root: Path) -> int:
         print("no provider keys found in .env", file=sys.stderr)
         return 2
     rows = _rows(root, a.part)
-    async with httpx.AsyncClient(headers={"User-Agent": "wfbench (WHOIS API benchmark)"}) as c:
+    async with httpx.AsyncClient(headers={"User-Agent": "wfbench (WHOIS/RDAP benchmark)"}) as c:
         results = await asyncio.gather(*(
             runner.run_provider(p, runner.select(rows, a.limit, p.max_domains),
                                 root / f"data/results_{a.part}_{p.name}.jsonl", c, _run_id(a.part),

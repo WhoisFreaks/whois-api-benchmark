@@ -17,7 +17,7 @@ from .score import ACCURACY_FIELDS, FIELDS, FRESH_FIELDS, DomainScore, compare
 MIN_TLD_N = 10  # coverage test; the head-to-head has one domain per TLD, so every TLD gets a row
 # part letter (internal, also used for data/ file names) -> public test name, heading and domain list
 TESTS = {"A": ("coverage", "Coverage test: WhoisFreaks on the full domain list", "results/domains.csv"),
-         "B": ("head-to-head", "Head-to-head test: WHOIS APIs on the same domains", "results/head-to-head-domains.csv")}
+         "B": ("head-to-head", "Head-to-head test: WHOIS/RDAP APIs on the same domains", "results/head-to-head-domains.csv")}
 SUMMARY_COLS = ["Provider", "Scope", "n", "Answer rate", "Cached", "Has registrar", "Has created",
                 "Has nameservers", "Matches registrar", "Matches created", "Matches nameservers", "Fresh", "p50 ms"]
 

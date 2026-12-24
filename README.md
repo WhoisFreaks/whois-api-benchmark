@@ -1,6 +1,6 @@
-# WHOIS API Benchmark
+# WHOIS/RDAP Benchmark
 
-An open, rerunnable test of WHOIS APIs against the registries' own data, across generic, country-code and second-level domains.
+An open, rerunnable test of WHOIS and RDAP lookup APIs against the registries' own data, across generic, country-code and second-level domains.
 
 **Who runs it:** WhoisFreaks, which is also one of the APIs tested. The code, the domain list and the method are public so anyone can check the setup, rerun it with their own keys, and compare.
 

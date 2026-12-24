@@ -13,7 +13,7 @@ Aggregate scores only. "Has" columns are completeness (field filled in, where th
 | whoisfreaks | sld | 1088 | 100.0% | 0.0% | 99.9% | 99.9% | 100.0% | 100.0% | 100.0% | 99.9% | 94.6% | 946 |
 | whoisfreaks | no free official source | 1129 | 97.2% | 0.6% | 37.1% | 42.3% | 97.0% |  |  |  |  | 894 |
 
-## Head-to-head test: WHOIS APIs on the same domains
+## Head-to-head test: WHOIS/RDAP APIs on the same domains
 
 | Provider | Scope | n | Answer rate | Cached | Has registrar | Has created | Has nameservers | Matches registrar | Matches created | Matches nameservers | Fresh | p50 ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
